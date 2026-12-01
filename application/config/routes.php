@@ -253,7 +253,21 @@ $route['loans/prolong']                 = 'loans/prolong';
 $route['loans/return_loan']             = 'loans/return_loan';
 
 // MODULE L — Recherche avancée
-$route['global_search']           = 'global_search/index';
-$route['global_search/index']     = 'global_search/index';
-$route['global_search/save']      = 'global_search/save';
-$route['global_search/cleanup']   = 'global_search/cleanup';
+$route['global_search']           = 'search/index';
+$route['global_search/index']     = 'search/index';
+$route['global_search/save']      = 'search/save';
+$route['global_search/cleanup']   = 'search/cleanup';
+
+// Alias compatible Module L
+$route['search']               = 'search/index';
+$route['search/index']         = 'search/index';
+$route['search/save']          = 'search/save';
+$route['search/cleanup']       = 'search/cleanup';
+
+// MODULE M — Sauvegarde et intégrité
+$route['backups']                    = 'backups/index';
+$route['backups/index']              = 'backups/index';
+$route['backups/manual']             = 'backups/manual';
+$route['backups/check_backup']       = 'backups/check_backup';
+$route['backups/restore_request']    = 'backups/restore_request';
+$route['backups/restore_confirm']    = 'backups/restore_confirm';

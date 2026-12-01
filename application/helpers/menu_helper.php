@@ -85,6 +85,16 @@ if (!function_exists('build_navigation_menus')) {
             ];
         }
 
+        // ---- Sauvegardes et intégrité : Admin uniquement ----
+        if ($is_admin) {
+            $menus[] = [
+                'title'  => 'Sauvegardes & intégrité',
+                'url'    => 'backups/index',
+                'icone'  => 'bi bi-shield-check',
+                'ordre'  => 8,
+            ];
+        }
+
         // ---- Recherche avancée : Tous les utilisateurs ----
         $menus[] = [
             'title'  => 'Recherche avancée',

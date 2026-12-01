@@ -316,6 +316,32 @@ class Archive_model extends CI_Model {
         return $stats;
     }
 
+    public function get_module_n_stats($date_debut = null, $date_fin = null) {
+        $stats = [];
+        $stats['fonds'] = $this->db->where('deleted_at IS NULL')->count_all_results('fonds');
+        $stats['dossiers'] = $this->db->count_all('tb_personnel_sortant');
+        $stats['documents_numeriques'] = $this->db->where('deleted_at IS NULL')->where('status','active')->count_all_results('digital_documents');
+        $stats['boites_physiques'] = $this->db->where('deleted_at IS NULL')->where('status','active')->count_all_results('archive_boxes');
+        $stats['versements'] = $this->db->count_all('deposit_registers');
+        $stats['prets_en_cours'] = $this->db->where_in('status',['valide','sorti','en_retard'])->count_all_results('loans');
+        $stats['prets_en_retard'] = $this->db->where('status','en_retard')->count_all_results('loans');
+        $stats['versements_attente'] = $this->db->where_in('status',['brouillon','soumis'])->count_all_results('deposit_registers');
+        $stats['echues_30j'] = $this->db->where('lifecycle_status','eliminable')->where('suspended',0)->where('elimination_date >=',date('Y-m-d'))->where('elimination_date <=',date('Y-m-d',strtotime('+30 days')))->count_all_results('retention_items');
+
+        $stats['fonds_par_service'] = $this->db->select('producer_service,COUNT(*) AS total')->from('archive_boxes')->where('deleted_at IS NULL')->group_by('producer_service')->get()->result_array();
+        $stats['documents_par_annee'] = $this->db->select("YEAR(created_at) AS annee,COUNT(*) AS total")->from('digital_documents')->where('deleted_at IS NULL')->group_by('YEAR(created_at)')->order_by('annee','DESC')->get()->result_array();
+        $stats['archives_par_annee'] = $this->db->select("YEAR(created_at) AS annee,COUNT(*) AS total")->from('tb_archives')->group_by('YEAR(created_at)')->order_by('annee','DESC')->get()->result_array();
+
+        $volume=0;foreach(['C:\archive-ged-private','C:\xampp\htdocs\archive-test\uploads','C:\xampp\htdocs\archive-test\assets\archives','C:\GED-Sauvegardes'] as $dir){if(is_dir($dir)){foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir,FilesystemIterator::SKIP_DOTS)) as $file){if($file->isFile())$volume+=(int)$file->getSize();}}}
+        $stats['volume_stockage']= $volume;
+        $stats['volume_stockage_human']= $this->format_bytes($volume);
+        return $stats;
+    }
+
+    private function format_bytes($bytes) {
+        $units=['B','KB','MB','GB','TB'];$i=0;$value=(float)$bytes;while($value>=1024&&$i<count($units)-1){$value/=1024;$i++;}return round($value,2).' '.$units[$i];
+    }
+
 
 
     // ========== JOURNAL DE CONSULTATION ==========
@@ -466,4 +492,4 @@ class Archive_model extends CI_Model {
             ->group_end();
         return $this->db->count_all_results();
     }
-}
+}

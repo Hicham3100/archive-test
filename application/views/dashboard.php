@@ -18,6 +18,20 @@
     </div>
 
     <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-diagram-3 fs-1 text-primary"></i><h5 class="mt-1 mb-0"><?= (int)($fonds ?? 0) ?></h5><small>Fonds</small></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-box-seam fs-1 text-success"></i><h5 class="mt-1 mb-0"><?= (int)($boites_physiques ?? 0) ?></h5><small>Boîtes physiques</small></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-file-earmark-pdf fs-1 text-info"></i><h5 class="mt-1 mb-0"><?= (int)($documents_numeriques ?? 0) ?></h5><small>Documents numériques</small></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-box-arrow-in-down fs-1 text-warning"></i><h5 class="mt-1 mb-0"><?= (int)($versements ?? 0) ?></h5><small>Versements</small></div></div>
+    </div>
+
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-arrow-left-right fs-1 text-primary"></i><h5 class="mt-1 mb-0"><?= (int)($prets_en_cours ?? 0) ?></h5><small>Prêts en cours</small></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-exclamation-triangle fs-1 text-danger"></i><h5 class="mt-1 mb-0"><?= (int)($prets_en_retard ?? 0) ?></h5><small>Prêts en retard</small></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-hourglass-split fs-1 text-warning"></i><h5 class="mt-1 mb-0"><?= (int)($versements_attente ?? 0) ?></h5><small>Versements en attente</small></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-calendar2-exclamation fs-1 text-danger"></i><h5 class="mt-1 mb-0"><?= (int)($echues_30j ?? 0) ?></h5><small>Échéances 30j</small></div></div>
+    </div>
+
+    <div class="row g-2 mb-3">
         <div class="col-12 col-lg-6"><div class="card border-0 shadow-sm"><div class="card-header bg-white fw-bold small">Évolution mensuelle</div><div class="card-body"><div style="height:220px;"><canvas id="evolutionChart"></canvas></div></div></div></div>
         <div class="col-12 col-lg-6"><div class="card border-0 shadow-sm"><div class="card-header bg-white fw-bold small">Répartition par structure</div><div class="card-body"><div style="height:220px;"><canvas id="structureChart"></canvas></div></div></div></div>
     </div>
@@ -30,6 +44,13 @@
     <div class="card border-0 shadow-sm"><div class="card-header bg-white fw-bold small">Dernières activités</div><div class="card-body p-0"><div class="table-responsive" style="max-height:250px; overflow-y:auto;"><table class="table table-sm mb-0"><thead class="table-light"><tr><th>Utilisateur</th><th>Action</th><th>Description</th><th>Date</th></tr></thead><tbody><?php if(!empty($dernieres_activites)): foreach($dernieres_activites as $log): ?><tr><td><?= html_escape($log['username']) ?></td><td><?= html_escape($log['action']) ?></td><td><?= html_escape($log['description']) ?></td><td><?= date('d/m/Y H:i', strtotime($log['created_at'])) ?></td></tr><?php endforeach; else: ?><tr><td colspan="4" class="text-center">Aucune activité récente</td></tr><?php endif; ?></tbody></table></div></div></div>
 </div>
 </main>
+
+<form method="get" class="d-flex gap-2 mt-2 mt-md-0">
+    <input type="hidden" name="periode" value="personnalise">
+    <input type="date" name="date_debut" value="<?= html_escape($this->input->get('date_debut')) ?>" class="form-control form-control-sm">
+    <input type="date" name="date_fin" value="<?= html_escape($this->input->get('date_fin')) ?>" class="form-control form-control-sm">
+    <button type="submit" class="btn btn-sm btn-outline-primary">Appliquer</button>
+</form>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>

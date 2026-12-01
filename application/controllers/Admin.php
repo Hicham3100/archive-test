@@ -38,11 +38,17 @@ class Admin extends MY_Controller {
         $this->_require_admin_redirect('documents/index');
         $periode    = $this->input->get('periode') ?: 'jour';
         $date_debut = $this->_period_start($periode);
+        if ($periode === 'personnalise') {
+            $custom_debut = $this->input->get('date_debut', true);
+            $custom_fin = $this->input->get('date_fin', true);
+            $date_debut = $custom_debut ? $custom_debut.' 00:00:00' : $date_debut;
+        }
         $stats = $this->Archive_model->get_dashboard_stats($date_debut);
+        $module_n = $this->Archive_model->get_module_n_stats($date_debut, $this->input->get('date_fin', true));
         $data  = array_merge($this->data, [
             'user'    => $this->session->userdata(),
             'periode' => $periode,
-        ], $stats);
+        ], $stats, $module_n);
         $this->load->view('header', $data);
         $this->load->view('dashboard', $data);
         $this->load->view('footer');
