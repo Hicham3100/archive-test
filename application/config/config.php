@@ -364,6 +364,7 @@ $config['sess_save_path'] = APPPATH . 'cache/sessions/';
 $config['sess_match_ip'] = FALSE;
 $config['sess_time_to_update'] = 300;
 $config['sess_regenerate_destroy'] = TRUE;
+$config['sess_samesite'] = 'Lax';
 
 /*
 |--------------------------------------------------------------------------
@@ -383,8 +384,9 @@ $config['sess_regenerate_destroy'] = TRUE;
 $config['cookie_prefix']    = 'ci_archive_test_';
 $config['cookie_domain']    = '';
 $config['cookie_path']      = '/';
-$config['cookie_secure']    = FALSE;
+$config['cookie_secure']    = FALSE; // Passer à TRUE uniquement après activation complète de HTTPS
 $config['cookie_httponly']  = TRUE;
+$config['cookie_samesite']  = 'Lax';
 
 /*
 |--------------------------------------------------------------------------

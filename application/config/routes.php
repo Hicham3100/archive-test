@@ -271,3 +271,16 @@ $route['backups/manual']             = 'backups/manual';
 $route['backups/check_backup']       = 'backups/check_backup';
 $route['backups/restore_request']    = 'backups/restore_request';
 $route['backups/restore_confirm']    = 'backups/restore_confirm';
+
+// ============================================================
+// MODULE N — Aide et documentation
+// ============================================================
+$route['help']          = 'help/index';
+$route['help/index']    = 'help/index';
+$route['help/guide']    = 'help/guide';
+$route['help/download'] = 'help/download_recueil';
+
+$route['aide']             = 'help/index';
+$route['aide/index']       = 'help/index';
+$route['aide/guide']       = 'help/guide';
+$route['aide/telecharger'] = 'help/download_recueil';

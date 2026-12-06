@@ -13,11 +13,13 @@
     <!-- Bootstrap Icons — SEC-07 : version fixe (pas 'latest') + SRI -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
           rel="stylesheet"
-          integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHgbe2LLkvZ/KAhzXlU5B0bLSFVGAfv0"
+          integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+"
           crossorigin="anonymous">
 
     <!-- CSS spécifique archive -->
     <link rel="stylesheet" href="<?= base_url('assets/css/archive.css') ?>">
+    <!-- Surcouche Bootstrap 5 personnalisée -->
+    <link rel="stylesheet" href="<?= base_url('assets/css/custom.css') ?>">
 </head>
 <body class="page-wrapper">
     <!-- Background - Overlay semi-transparent -->

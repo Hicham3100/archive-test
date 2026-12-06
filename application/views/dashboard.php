@@ -10,25 +10,41 @@
         </div>
     </div>
 
-    <div class="row g-2 mb-3">
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-file-earmark-text fs-1 text-primary"></i><h5 class="mt-1 mb-0"><?= $total_documents ?></h5><small>Documents</small></div></div>
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-archive fs-1 text-success"></i><h5 class="mt-1 mb-0"><?= $total_archives ?></h5><small>Archives</small></div></div>
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-people fs-1 text-info"></i><h5 class="mt-1 mb-0"><?= $total_personnel ?></h5><small>Personnels</small></div></div>
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-person-gear fs-1 text-warning"></i><h5 class="mt-1 mb-0"><?= $total_users ?></h5><small>Utilisateurs</small></div></div>
-    </div>
-
-    <div class="row g-2 mb-3">
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-diagram-3 fs-1 text-primary"></i><h5 class="mt-1 mb-0"><?= (int)($fonds ?? 0) ?></h5><small>Fonds</small></div></div>
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-box-seam fs-1 text-success"></i><h5 class="mt-1 mb-0"><?= (int)($boites_physiques ?? 0) ?></h5><small>Boîtes physiques</small></div></div>
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-file-earmark-pdf fs-1 text-info"></i><h5 class="mt-1 mb-0"><?= (int)($documents_numeriques ?? 0) ?></h5><small>Documents numériques</small></div></div>
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-box-arrow-in-down fs-1 text-warning"></i><h5 class="mt-1 mb-0"><?= (int)($versements ?? 0) ?></h5><small>Versements</small></div></div>
-    </div>
-
-    <div class="row g-2 mb-3">
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-arrow-left-right fs-1 text-primary"></i><h5 class="mt-1 mb-0"><?= (int)($prets_en_cours ?? 0) ?></h5><small>Prêts en cours</small></div></div>
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-exclamation-triangle fs-1 text-danger"></i><h5 class="mt-1 mb-0"><?= (int)($prets_en_retard ?? 0) ?></h5><small>Prêts en retard</small></div></div>
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-hourglass-split fs-1 text-warning"></i><h5 class="mt-1 mb-0"><?= (int)($versements_attente ?? 0) ?></h5><small>Versements en attente</small></div></div>
-        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center p-2"><i class="bi bi-calendar2-exclamation fs-1 text-danger"></i><h5 class="mt-1 mb-0"><?= (int)($echues_30j ?? 0) ?></h5><small>Échéances 30j</small></div></div>
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center p-3">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary me-3" style="width:56px;height:56px;"><i class="bi bi-file-earmark-pdf fs-4"></i></span>
+                    <div><div class="text-muted small">Documents numériques</div><div class="fs-3 fw-bold"><?= (int)($documents_numeriques ?? 0) ?></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center p-3">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success me-3" style="width:56px;height:56px;"><i class="bi bi-box-seam fs-4"></i></span>
+                    <div><div class="text-muted small">Dossiers physiques</div><div class="fs-3 fw-bold"><?= (int)($boites_physiques ?? 0) ?></div></div>
+                </div>
+            </div>
+        </div>
+        <?php if ($this->session->userdata('role') == 1): ?>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center p-3">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning me-3" style="width:56px;height:56px;"><i class="bi bi-person-check fs-4"></i></span>
+                    <div><div class="text-muted small">Demandes d'accès en attente</div><div class="fs-3 fw-bold"><?= (int)($demandes_acces_attente ?? 0) ?></div></div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center p-3">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger me-3" style="width:56px;height:56px;"><i class="bi bi-calendar2-exclamation fs-4"></i></span>
+                    <div><div class="text-muted small">Documents arrivant à expiration</div><div class="fs-3 fw-bold"><?= (int)($echues_30j ?? 0) ?></div></div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="row g-2 mb-3">

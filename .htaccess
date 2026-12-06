@@ -1,5 +1,24 @@
 RewriteEngine On
 RewriteBase /archive-test/
+
+# Bloquer directement les fichiers sensibles
+RewriteRule (?:^|/)(\.env(?:\..*)?|[^/]+\.(?:sql|sql\.gz|bak|backup|dump|ini|cnf))$ - [R=404,L,NC]
+
+# Bloquer les dossiers internes et les sauvegardes stockées dans le webroot
+RewriteRule ^(?:backups|temp|temp_images)(?:/|$) - [R=404,L,NC]
+
+# Empêcher tout accès HTTP direct aux documents privés (y compris le recueil PDF)
+RewriteRule ^application/private_docs(?:/|$) - [R=404,L,NC]
+
+# Désactiver l’indexation des dossiers
+Options -Indexes
+
+# Double protection Apache 2.4 pour les fichiers sensibles
+<FilesMatch "(^\.env$|^\.env\.|\.sql$|\.sql\.gz$|\.bak$|\.backup$|\.dump$|\.ini$|\.cnf$)">
+    Require all denied
+</FilesMatch>
+
+# Routage CodeIgniter
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ index.php/$1 [L]

@@ -264,10 +264,10 @@ class Archive_model extends CI_Model {
             ->order_by('total', 'DESC')
             ->get()->result_array();
 
-        // Dernières activités (20 max)
+        // Dernières activités (5 max)
         $stats['dernieres_activites'] = $this->db
             ->order_by('id', 'DESC')
-            ->limit(20)
+            ->limit(5)
             ->get('activity_log')->result_array();
 
         // Documents par structure
@@ -326,6 +326,7 @@ class Archive_model extends CI_Model {
         $stats['prets_en_cours'] = $this->db->where_in('status',['valide','sorti','en_retard'])->count_all_results('loans');
         $stats['prets_en_retard'] = $this->db->where('status','en_retard')->count_all_results('loans');
         $stats['versements_attente'] = $this->db->where_in('status',['brouillon','soumis'])->count_all_results('deposit_registers');
+        $stats['demandes_acces_attente'] = $this->db->where('status','demande')->count_all_results('loans');
         $stats['echues_30j'] = $this->db->where('lifecycle_status','eliminable')->where('suspended',0)->where('elimination_date >=',date('Y-m-d'))->where('elimination_date <=',date('Y-m-d',strtotime('+30 days')))->count_all_results('retention_items');
 
         $stats['fonds_par_service'] = $this->db->select('producer_service,COUNT(*) AS total')->from('archive_boxes')->where('deleted_at IS NULL')->group_by('producer_service')->get()->result_array();

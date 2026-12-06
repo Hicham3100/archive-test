@@ -62,7 +62,14 @@ class Auth extends MY_Controller {
             return;
         }
 
-        // Succès — réinitialiser le compteur et ouvrir la session
+        if (password_needs_rehash($user->password, PASSWORD_ARGON2ID)) {
+            $this->db->where('id', (int) $user->id)->update('tb_authentification', [
+                'password' => password_hash($password, PASSWORD_ARGON2ID)
+            ]);
+        }
+
+        // Succès — rotation de la session puis réinitialiser le compteur
+        session_regenerate_id(true);
         $this->cache->delete($cache_key);
         $this->Archive_model->log_login($username, 'success');
         $this->session->set_userdata([
@@ -74,6 +81,7 @@ class Auth extends MY_Controller {
             'lname'     => $user->lname,
             'fname'     => $user->fname,
         ]);
+
         redirect('documents/index');
     }
 

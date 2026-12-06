@@ -17,6 +17,28 @@ class MY_Controller extends CI_Controller {
 
     public function __construct() {
         parent::__construct();
+
+        // Timeout d’inactivité centralisé : 30 minutes
+        if ($this->session->userdata('logged_in')) {
+            $now = time();
+            $last_activity = (int) $this->session->userdata('last_activity');
+
+            if ($last_activity > 0 && ($now - $last_activity) > 1800) {
+                $this->session->unset_userdata([
+                    'logged_in', 'user_id', 'username', 'role', 'grade',
+                    'lname', 'fname', 'last_activity'
+                ]);
+                session_regenerate_id(true);
+                $this->session->set_flashdata(
+                    'error',
+                    'Votre session a expiré après 30 minutes d’inactivité.'
+                );
+                redirect('auth/login');
+                return;
+            }
+
+            $this->session->set_userdata('last_activity', $now);
+        }
     }
 
     // =========================================================

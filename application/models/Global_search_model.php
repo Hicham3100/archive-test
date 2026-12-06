@@ -105,7 +105,7 @@ class Global_search_model extends CI_Model
 
     private function search_physical($term,$filters,$structures,$role_name)
     {
-        $this->db->from('archive_boxes ab')->select('ab.id,ab.cote,ab.title,ab.producer_service AS service,ab.document_type,ab.period_start,ab.period_end,ab.conservation_status,ab.created_at AS date,l.code AS location_code,l.label AS location_label,ab.confidential')->join('physical_locations l','l.id=ab.location_id','left')->where('ab.deleted_at IS NULL')->where('ab.status','active');
+        $this->db->from('archive_boxes ab')->select('ab.id,ab.cote,ab.title,ab.producer_service AS service,ab.document_type,ab.period_start,ab.period_end,ab.conservation_status,ab.created_at AS date,l.code AS location_code,l.label AS location_label,0 AS confidential')->join('physical_locations l','l.id=ab.location_id','left')->where('ab.deleted_at IS NULL')->where('ab.status','active');
         if(!empty($filters['cote']))$this->db->like('ab.cote',$filters['cote']);
         if(!empty($filters['title']))$this->db->like('ab.title',$filters['title']);
         if(!empty($filters['producer']))$this->db->like('ab.producer_service',$filters['producer']);

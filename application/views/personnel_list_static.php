@@ -8,13 +8,13 @@
     <!-- Alertes flash -->
     <?php if ($this->session->flashdata('success')): ?>
         <div class="alert alert-success alert-dismissible fade show py-2 mb-2" role="alert">
-            <?= $this->session->flashdata('success') ?>
+            <?= html_escape($this->session->flashdata('success')) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     <?php endif; ?>
     <?php if ($this->session->flashdata('error')): ?>
         <div class="alert alert-danger alert-dismissible fade show py-2 mb-2" role="alert">
-            <?= $this->session->flashdata('error') ?>
+            <?= html_escape($this->session->flashdata('error')) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     <?php endif; ?>
@@ -50,20 +50,20 @@
                                     if (is_array($files)) {
                                         $files_html = '';
                                         foreach ($files as $i => $f) {
-                                            $files_html .= '<a href="' . site_url('archive/serve_personnel_file?file='.urlencode($f)) . '" target="_blank" class="me-1"><i class="bi bi-file-earmark-pdf"></i> Voir '.($i+1).'</a>';
+                                            $files_html .= '<a href="' . html_escape(site_url('archive/serve_personnel_file?file='.urlencode((string) $f))) . '" target="_blank" class="me-1"><i class="bi bi-file-earmark-pdf"></i> Voir '.((int) $i+1).'</a>';
                                         }
                                     } else {
-                                        $files_html = '<a href="' . site_url('archive/serve_personnel_file?file='.urlencode($p['fichiers'])) . '" target="_blank"><i class="bi bi-file-earmark-pdf"></i> Voir</a>';
+                                        $files_html = '<a href="' . html_escape(site_url('archive/serve_personnel_file?file='.urlencode((string) $p['fichiers']))) . '" target="_blank"><i class="bi bi-file-earmark-pdf"></i> Voir</a>';
                                     }
                                 } elseif (!empty($p['fichier'])) {
-                                    $files_html = '<a href="' . site_url('archive/serve_personnel_file?file='.urlencode($p['fichier'])) . '" target="_blank"><i class="bi bi-file-earmark-pdf"></i> Voir</a>';
+                                    $files_html = '<a href="' . html_escape(site_url('archive/serve_personnel_file?file='.urlencode((string) $p['fichier']))) . '" target="_blank"><i class="bi bi-file-earmark-pdf"></i> Voir</a>';
                                 }
                                 echo $files_html;
                                 ?>
                             </td>
                             <td>
-                                <button class="btn btn-sm btn-warning" onclick="editPersonnel(<?= $p['id'] ?>)"><i class="bi bi-pencil"></i></button>
-                                <a href="<?= site_url('personnel/supprimer/' . $p['id']) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer ce dossier ?')"><i class="bi bi-trash"></i></a>
+                                <button class="btn btn-sm btn-warning" onclick="editPersonnel(<?= (int) $p['id'] ?>)"><i class="bi bi-pencil"></i></button>
+                                <a href="<?= html_escape(site_url('personnel/supprimer/' . rawurlencode((string) $p['id']))) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer ce dossier ?')"><i class="bi bi-trash"></i></a>
                             </td>
                         </tr>
                     <?php endforeach; ?>

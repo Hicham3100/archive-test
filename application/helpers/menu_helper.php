@@ -103,6 +103,14 @@ if (!function_exists('build_navigation_menus')) {
             'ordre'  => 7,
         ];
 
+        // ---- Aide et documentation : Tous les utilisateurs connectés ----
+        $menus[] = [
+            'title'  => 'Aide & documentation',
+            'url'    => 'help/index',
+            'icone'  => 'bi bi-question-circle-fill',
+            'ordre'  => 9,
+        ];
+
         usort($menus, function ($a, $b) {
             return ($a['ordre'] ?? 99) <=> ($b['ordre'] ?? 99);
         });

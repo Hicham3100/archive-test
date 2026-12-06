@@ -87,7 +87,7 @@ class Users extends MY_Controller {
             'lname'    => $lname,
             'fname'    => $fname,
             'username' => $username,
-            'password' => password_hash($password, PASSWORD_BCRYPT),
+            'password' => password_hash($password, PASSWORD_ARGON2ID),
             'grade'    => $grade,
             'role'     => $role_value,
             'status'   => $status,
@@ -183,7 +183,7 @@ class Users extends MY_Controller {
         $data = ['lname' => $lname, 'fname' => $fname, 'username' => $username, 'grade' => $grade, 'status' => $status];
         // GRADES-01 : Synchroniser le champ role selon le grade
         $data['role'] = ($grade === 'Administrateur') ? 1 : 2;
-        if (!empty($password)) $data['password'] = password_hash($password, PASSWORD_BCRYPT);
+        if (!empty($password)) $data['password'] = password_hash($password, PASSWORD_ARGON2ID);
         // Structures : tableau depuis les checkboxes ou tableau vide (efface les anciennes)
         $structures = $this->input->post('structures') ?: [];
         $this->Archive_model->update_user_structures($username, $structures);
@@ -212,7 +212,7 @@ class Users extends MY_Controller {
                 echo json_encode(['status' => 'error', 'message' => 'Les mots de passe ne correspondent pas.']);
                 return;
             }
-            $data['password'] = password_hash($password, PASSWORD_BCRYPT);
+            $data['password'] = password_hash($password, PASSWORD_ARGON2ID);
         }
         $this->db->where('id', $user_id)->update('tb_authentification', $data);
         $this->session->set_userdata(['lname' => $lname, 'fname' => $fname]);

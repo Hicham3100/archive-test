@@ -1,0 +1,66 @@
+<?php
+$lang['help_welcome_title'] = 'Bienvenue dans l’aide';
+$lang['help_welcome_text'] = 'Consultez le guide de l’application et téléchargez le recueil bilingue des procédures.';
+$lang['help_guide_title'] = 'Guide en ligne';
+$lang['help_guide_description'] = 'Découvrez le fonctionnement de l’application, les procédures et les bonnes pratiques.';
+$lang['help_guide_button'] = 'Ouvrir le guide';
+$lang['help_manual_title'] = 'Recueil des procédures';
+$lang['help_manual_description'] = 'Document officiel bilingue français/arabe présentant les procédures d’utilisation de l’application.';
+$lang['help_download_button'] = 'Télécharger le recueil bilingue (FR/AR)';
+$lang['help_manual_unavailable'] = 'Le recueil PDF est actuellement indisponible.';
+$lang['help_back'] = 'Retour à l’aide';
+$lang['help_info'] = 'Information';
+$lang['help_warning'] = 'Attention';
+$lang['help_tip'] = 'Conseil';
+
+$lang['help_ch1_title'] = 'Connexion et gestion du compte';
+$lang['help_ch1_login_title'] = 'Se connecter';
+$lang['help_ch1_login_step1'] = 'Ouvrez l’application depuis son adresse et saisissez votre nom d’utilisateur.';
+$lang['help_ch1_login_step2'] = 'Saisissez votre mot de passe puis confirmez la connexion.';
+$lang['help_ch1_login_step3'] = 'Après la connexion, les rubriques affichées dépendent de votre rôle, de votre grade et de vos permissions.';
+$lang['help_ch1_profile_title'] = 'Consulter son profil et changer son mot de passe';
+$lang['help_ch1_profile_step1'] = 'Cliquez sur votre photo de profil dans la barre supérieure.';
+$lang['help_ch1_profile_step2'] = 'Ouvrez « Information Personnel » et vérifiez vos nom, prénom et état du compte.';
+$lang['help_ch1_profile_step3'] = 'Pour changer le mot de passe, saisissez-le puis confirmez-le avant d’enregistrer.';
+$lang['help_ch1_session_info'] = 'Une session sans activité pendant 30 minutes expire automatiquement. Vous devez alors vous reconnecter.';
+$lang['help_ch1_password_warning'] = 'Ne partagez jamais votre mot de passe. Fermez votre session sur un poste partagé.';
+
+$lang['help_ch2_title'] = 'Rechercher un document';
+$lang['help_ch2_simple_title'] = 'Recherche simple';
+$lang['help_ch2_simple_step1'] = 'Ouvrez « Archives finales » pour consulter les documents validés.';
+$lang['help_ch2_simple_step2'] = 'Utilisez les critères visibles sur l’écran : cote, référence, titre, date, service ou autre métadonnée.';
+$lang['help_ch2_simple_step3'] = 'Lancez la recherche et ouvrez uniquement une fiche autorisée par vos droits.';
+$lang['help_ch2_advanced_title'] = 'Filtres avancés';
+$lang['help_ch2_advanced_step1'] = 'Ouvrez « Recherche avancée » dans le menu principal.';
+$lang['help_ch2_advanced_step2'] = 'Renseignez plusieurs filtres : cote, titre, référence, producteur, service, type, dates ou localisation.';
+$lang['help_ch2_advanced_step3'] = 'Sélectionnez les sources, puis lancez ou réinitialisez la recherche.';
+$lang['help_ch2_tip'] = 'Commencez avec peu de critères, puis affinez progressivement votre recherche.';
+$lang['help_ch2_access_warning'] = 'Les résultats sont limités aux documents que votre rôle et vos structures autorisent.';
+
+$lang['help_ch3_title'] = 'Déposer et décrire un document';
+$lang['help_ch3_allowed_title'] = 'Qui peut enregistrer';
+$lang['help_ch3_allowed_text'] = 'Les administrateurs et les gestionnaires peuvent créer des pré-archives. Les utilisateurs simples peuvent consulter les archives selon leurs droits.';
+$lang['help_ch3_steps_title'] = 'Créer une pré-archive';
+$lang['help_ch3_step1'] = 'Depuis l’accueil, cliquez sur « Enregistrer des archives ».';
+$lang['help_ch3_step2'] = 'Renseignez le numéro de boîte, l’émetteur, le destinataire et la nature du document.';
+$lang['help_ch3_step3'] = 'Pour un document interne, choisissez la sous-nature puis la structure concernée. Pour un document externe, indiquez la structure externe.';
+$lang['help_ch3_step4'] = 'Complétez la référence, la date de création, le type et la description.';
+$lang['help_ch3_step5'] = 'Cliquez sur « Enregistrer ». Si une pièce est disponible, elle peut être téléversée dans les formats autorisés : PDF, DOC, DOCX, XLS, XLSX, JPG ou PNG, avec une taille limitée à 10 Mo.';
+$lang['help_ch3_validate_title'] = 'Finaliser une pré-archive';
+$lang['help_ch3_validate_text'] = 'Dans « Pré-archives », un administrateur ou gestionnaire autorisé clique sur « Valider », saisit le numéro de boîte et téléverse le PDF final. Ce document devient ensuite une archive finale.';
+$lang['help_ch3_warning'] = 'Vérifiez les métadonnées avant la validation : une référence incorrecte peut rendre le document difficile à retrouver.';
+
+$lang['help_ch4_title'] = 'Règles de conservation (مدد الحفظ)';
+$lang['help_ch4_admin_title'] = 'Durée administrative dans les bureaux';
+$lang['help_ch4_admin_text'] = 'La durée administrative indique combien d’années le document reste courant ou utile dans le bureau avant son premier versement ou son examen.';
+$lang['help_ch4_store_title'] = 'Durée dans les magasins';
+$lang['help_ch4_store_text'] = 'La durée de conservation indique le nombre d’années complémentaires pendant lesquelles les archives sont conservées en magasin après la clôture administrative.';
+$lang['help_ch4_historic_title'] = 'Valeur historique';
+$lang['help_ch4_historic_text'] = 'Lorsque le sort final est « conservation définitive », les documents ne sont pas programmés pour élimination : ils sont conservés comme archives historiques.';
+$lang['help_ch4_sort_title'] = 'Élimination et tri';
+$lang['help_ch4_sort_text'] = 'Si le sort final est « élimination » ou « tri », l’échéance est calculée à partir de la date de clôture, de la durée administrative et de la durée de conservation.';
+$lang['help_ch4_workflow_title'] = 'Cycle de vie';
+$lang['help_ch4_workflow1'] = 'Phase courante : document soumis aux règles de conservation.';
+$lang['help_ch4_workflow2'] = 'Révision : notification lorsque la date d’examen approche.';
+$lang['help_ch4_workflow3'] = 'Élimination : elle exige une proposition puis des confirmations et validations selon les autorisations.';
+$lang['help_ch4_warning'] = 'Une élimination ne doit jamais être lancée sans vérifier la durée, le sort final, les suspensions et les autorisations requises.';

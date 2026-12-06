@@ -59,6 +59,10 @@ class Archive extends MY_Controller {
             redirect('archive/login');
             return;
         }
+
+        // Rotation de l’ID après confirmation du mot de passe et du statut
+        session_regenerate_id(true);
+
         // Succès : réinitialiser le compteur
         $this->cache->delete($cache_key);
         $this->Archive_model->log_login($username, 'success');
@@ -138,7 +142,7 @@ class Archive extends MY_Controller {
             redirect('archive/users');
             return;
         }
-        $hashed = password_hash($password, PASSWORD_BCRYPT);
+        $hashed = password_hash($password, PASSWORD_ARGON2ID);
         $this->db->insert('tb_authentification', [
             'lname' => $lname, 'fname' => $fname, 'username' => $username,
             'password' => $hashed, 'grade' => $grade, 'status' => $status
@@ -268,7 +272,7 @@ class Archive extends MY_Controller {
             'grade'    => $grade,
             'status'   => $status
         ];
-        if (!empty($password)) $data['password'] = password_hash($password, PASSWORD_BCRYPT);
+        if (!empty($password)) $data['password'] = password_hash($password, PASSWORD_ARGON2ID);
         $structures = $this->input->post('structures', TRUE) ?: [];
         $this->Archive_model->update_user_structures($username, $structures);
         $this->db->where('username', $original_username)->update('tb_authentification', $data);
@@ -295,7 +299,7 @@ class Archive extends MY_Controller {
                 echo json_encode(['status' => 'error', 'message' => 'Les mots de passe ne correspondent pas.']);
                 return;
             }
-            $data['password'] = password_hash($password, PASSWORD_BCRYPT);
+            $data['password'] = password_hash($password, PASSWORD_ARGON2ID);
         }
         $this->db->where('id', $user_id)->update('tb_authentification', $data);
         $this->session->set_userdata(['lname' => $lname, 'fname' => $fname]);
@@ -320,17 +324,22 @@ class Archive extends MY_Controller {
         }
         $fichier_path = NULL;
         if (!empty($_FILES['fichier']['name'])) {
-            $config['upload_path'] = './uploads/documents/';
-            $config['allowed_types'] = 'pdf|doc|docx|xls|xlsx|jpg|png';
-            $config['max_size'] = 10240;
-            $config['encrypt_name'] = TRUE;
-            $this->load->library('upload', $config);
-            if (!$this->upload->do_upload('fichier')) {
-                $this->session->set_flashdata('error', $this->upload->display_errors());
-                redirect('archive');
-            } else {
-                $fichier_path = 'uploads/documents/' . $this->upload->data('file_name');
+            $allowed_types = [
+                'application/pdf' => 'pdf',
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'application/msword' => 'doc',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+                'application/vnd.ms-excel' => 'xls',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+            ];
+            $upload = $this->_secure_archive_upload('fichier', 'prearchives', $allowed_types);
+            if (!$upload[0]) {
+                $this->session->set_flashdata('error', $upload[1]);
+                redirect('archive/archive');
+                return;
             }
+            $fichier_path = $upload[1];
         }
         $data = array(
             'numero_boite'      => $this->input->post('numero_boite', TRUE),
@@ -418,22 +427,17 @@ class Archive extends MY_Controller {
             echo json_encode(['status' => false, 'message' => 'Document ou fichier manquant.']);
             return;
         }
-        $folder_name = str_pad($numero_boite, 7, '0', STR_PAD_LEFT);
-        $upload_path = FCPATH . 'assets/archives/' . $folder_name . '/';
-        if (!is_dir($upload_path)) mkdir($upload_path, 0755, true);
-        $file_ext = pathinfo($_FILES['fichier']['name'], PATHINFO_EXTENSION);
-        $file_name = 'doc_' . $document_id . '.' . $file_ext;
-        $config['upload_path'] = $upload_path;
-        $config['allowed_types'] = 'pdf';
-        $config['max_size'] = 10240;
-        $config['file_name'] = $file_name;
-        $config['overwrite'] = true;
-        $this->load->library('upload', $config);
-        if (!$this->upload->do_upload('fichier')) {
-            echo json_encode(['status' => false, 'message' => $this->upload->display_errors()]);
+        $folder_name = str_pad((string) $numero_boite, 7, '0', STR_PAD_LEFT);
+        $upload = $this->_secure_archive_upload(
+            'fichier',
+            'archives-finales/' . $folder_name,
+            ['application/pdf' => 'pdf']
+        );
+        if (!$upload[0]) {
+            echo json_encode(['status' => false, 'message' => $upload[1]]);
             return;
         }
-        $file_path = 'assets/archives/' . $folder_name . '/' . $file_name;
+        $file_path = $upload[1];
         $data = [
             'numero_boite' => $document->numero_boite, 'emetteur' => $document->emetteur,
             'destinataire' => $document->destinataire, 'nature_document' => $document->nature_document,
@@ -497,39 +501,52 @@ class Archive extends MY_Controller {
     // ========== PROTECTION PDF ==========
     public function view_pdf_protected() {
         $this->_check_login();
-        $file = $this->input->get('file');
-        if (empty($file)) show_404();
+        $file = trim((string) $this->input->get('file', true));
+        if ($file === '' || $file !== ltrim(str_replace(['\\', '../', '..\\'], '/', $file), '/')) {
+            show_404();
+        }
 
-        // Secure file path validation using realpath()
+        $archive = $this->Archive_model->get_archive_by_file($file);
+        if (!$archive) {
+            show_404();
+        }
+
+        $structures = $this->_get_current_user_structures();
+        $service = trim((string) ($archive['structure_dam'] ?? ''));
+        if (!$this->_is_admin() && !$this->_is_gestionnaire()) {
+            if ($service === '' || !in_array($service, $structures, true)) {
+                show_error('Accès refusé à ce document.', 403);
+            }
+        }
+
+        $action = $this->_has_permission('archives', 'telecharger', $service)
+            ? 'telecharger'
+            : 'consulter';
+        if (!$this->_has_permission('archives', $action, $service)) {
+            show_error('Accès refusé à ce document.', 403);
+        }
+
+        $file_path = realpath(FCPATH . $file);
         $allowed_directories = [
-            FCPATH . 'assets/archives/',
-            FCPATH . 'uploads/'
+            rtrim(realpath(FCPATH . 'assets/archives'), '/\\') . DIRECTORY_SEPARATOR,
+            rtrim(realpath(FCPATH . 'uploads'), '/\\') . DIRECTORY_SEPARATOR,
         ];
 
-        $file_path = FCPATH . $file;
-        $real_path = realpath($file_path);
-
-        // Validate that the resolved path is within an allowed directory
+        $normalized_file = $file_path ? str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $file_path) : '';
         $is_valid = false;
-        foreach ($allowed_directories as $allowed_dir) {
-            $allowed_dir = rtrim($allowed_dir, '/\\') . DIRECTORY_SEPARATOR;
-            // Normalize paths for comparison (convert to same directory separator)
-            $normalized_real_path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $real_path);
-            $normalized_allowed_dir = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $allowed_dir);
-
-            if ($real_path !== false && strpos($normalized_real_path, $normalized_allowed_dir) === 0) {
+        foreach ($allowed_directories as $allowed_directory) {
+            if ($normalized_file !== '' && $allowed_directory !== DIRECTORY_SEPARATOR && strpos($normalized_file, rtrim($allowed_directory, '/\\') . DIRECTORY_SEPARATOR) === 0) {
                 $is_valid = true;
                 break;
             }
         }
 
-        if (!$is_valid || !preg_match('/\.pdf$/i', $file) || !file_exists($file_path)) {
+        if (!$is_valid || !preg_match('/\.pdf$/i', $normalized_file) || !is_file($normalized_file)) {
             show_404();
         }
 
-        // SEC-03 — Token cryptographiquement sûr (md5 → random_bytes)
         $token = bin2hex(random_bytes(32));
-        $this->session->set_userdata('pdf_token_' . $token, $file_path);
+        $this->session->set_userdata('pdf_token_' . $token, $normalized_file);
         $data['pdf_url'] = site_url('archive/serve_protected_pdf?token=' . $token);
         $this->load->view('pdf_viewer_protected', $data);
     }
@@ -857,7 +874,7 @@ class Archive extends MY_Controller {
         $id = $this->input->post('id', TRUE);
         $this->load->library('form_validation');
         $this->form_validation->set_rules('nom', 'Nom', 'required');
-        $this->form_validation->set_rules('prenom', 'Prénom', 'required');
+        $this->form_validation->set_rules('prenom
         $this->form_validation->set_rules('numero_boite', 'Numéro de boîte', 'required');
 
         if ($this->form_validation->run() == FALSE) {
@@ -913,5 +930,41 @@ class Archive extends MY_Controller {
         $term = $this->input->post('term', TRUE);
         $results = $this->Archive_model->search_personnel($term);
         echo json_encode($results);
+    }
+
+    private function _secure_archive_upload($field, $subdirectory, array $allowed_types) {
+        if (empty($_FILES[$field]['name']) || ($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return [false, 'Aucun fichier valide reçu.'];
+        }
+
+        $tmp_name = $_FILES[$field]['tmp_name'];
+        $size = (int) $_FILES[$field]['size'];
+        if (!is_uploaded_file($tmp_name) || $size <= 0 || $size > 10 * 1024 * 1024) {
+            return [false, 'Fichier vide ou supérieur à 10 Mo.'];
+        }
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = $finfo ? finfo_file($finfo, $tmp_name) : false;
+        if ($finfo) finfo_close($finfo);
+        if (!$mime || !isset($allowed_types[$mime])) {
+            return [false, 'Type de fichier interdit.'];
+        }
+
+        $directory = rtrim('C:\archive-ged-private', '/\\') . DIRECTORY_SEPARATOR
+            . trim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $subdirectory), DIRECTORY_SEPARATOR);
+        if (!is_dir($directory) && !mkdir($directory, 0750, true)) {
+            return [false, 'Impossible de créer le stockage privé.'];
+        }
+
+        $random_name = bin2hex(random_bytes(24)) . '.' . $allowed_types[$mime];
+        $destination = $directory . DIRECTORY_SEPARATOR . $random_name;
+        if (!move_uploaded_file($tmp_name, $destination)) {
+            return [false, 'Impossible de stocker le fichier.'];
+        }
+        @chmod($destination, 0640);
+
+        $logical_path = 'private/' . trim(str_replace(['/', '\\'], '/', $subdirectory), '/')
+            . '/' . $random_name;
+        return [true, $logical_path, basename($_FILES[$field]['name']), $mime];
     }
 }
