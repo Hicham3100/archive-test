@@ -100,46 +100,15 @@
     </div>
 </div>
 
-<script>
-var site_url = "<?= site_url() ?>";
-
-function prepareAdd() { 
-    $('#personnelForm').attr('action', site_url+'personnel/ajouter'); 
-    $('#personnel_id').val(''); 
-    $('#nom,#prenom,#numero_boite').val(''); 
-    $('#currentFile').text(''); 
-}
-
-function editPersonnel(id) {
-    $.getJSON(site_url+'personnel/get_details/'+id, function(res){
-        if(res.status=='success'){
-            let p=res.data;
-            $('#personnelForm').attr('action', site_url+'personnel/modifier');
-            $('#personnel_id').val(p.id);
-            $('#nom').val(p.nom);
-            $('#prenom').val(p.prenom);
-            $('#numero_boite').val(p.numero_boite);
-            let displayFiles = '';
-            if (p.fichiers) {
-                try {
-                    let fileArr = JSON.parse(p.fichiers);
-                    if (Array.isArray(fileArr)) {
-                        displayFiles = 'Fichier(s) actuel(s) : ' + fileArr.map(f => f.split('/').pop()).join(', ');
-                    } else {
-                        displayFiles = 'Fichier actuel : ' + p.fichiers.split('/').pop();
-                    }
-                } catch(e) {
-                    displayFiles = 'Fichier actuel : ' + p.fichiers.split('/').pop();
-                }
-            } else if (p.fichier) {
-                displayFiles = 'Fichier actuel : ' + p.fichier.split('/').pop();
-            }
-            $('#currentFile').text(displayFiles);
-            $('#personnelModal').modal('show');
-        } else {
-            alert('Impossible de charger les détails du dossier.');
-        }
-    });
-}
-</script>
 </main>
+
+<?php
+// Configuration pour le JS externalisé (nonce auto via csp_script_tag)
+$personnelConfig = [
+    'siteUrl' => site_url(),
+    'baseUrl' => base_url(),
+];
+?>
+
+<?= csp_script_tag('', 'window.personnelConfig = ' . json_encode($personnelConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
+<?= csp_script_tag(base_url('assets/js/personnel_list_static.js')) ?>

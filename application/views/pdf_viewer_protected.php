@@ -4,13 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Consultation sécurisée du document PDF</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <?= csp_link_tag('https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css') ?>
+    <?= csp_script_tag('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js') ?>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
         }
         body {
             background-color: #f8f9fa;
@@ -46,6 +50,21 @@
             overflow: auto;
             background-color: #f8f9fa;
             padding: 20px;
+            position: relative;
+        }
+        /* Watermark dynamique anti-copie */
+        #pdf-container::before {
+            content: "<?= html_escape($this->session->userdata('username')) ?> - <?= $_SERVER['REMOTE_ADDR'] ?? 'IP' ?> - <?= date('Y-m-d H:i') ?>";
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-25deg);
+            font-size: 36px;
+            color: rgba(220, 53, 69, 0.12);
+            pointer-events: none;
+            z-index: 9999;
+            white-space: nowrap;
+            font-weight: bold;
         }
         canvas {
             display: block;
@@ -81,6 +100,24 @@
             background-color: #fff3cd;
             border-color: #ffeeba;
         }
+
+        /* PROTECTION IMPRESSION - Masquer tout contenu à l'impression */
+        @media print {
+            body, .toolbar, .user-info, .alert, #pdf-container, canvas {
+                display: none !important;
+                visibility: hidden !important;
+            }
+            body::after {
+                content: "⛔ Ce document est protégé - Impression strictement interdite";
+                display: block !important;
+                visibility: visible !important;
+                text-align: center;
+                padding: 100px;
+                font-size: 24px;
+                color: #dc3545;
+                font-weight: bold;
+            }
+        }
     </style>
 </head>
 <body>
@@ -110,66 +147,16 @@
         </div>
     </div>
 
-    <script>
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-        const url = <?= json_encode($pdf_url) ?>;
-        const container = document.getElementById('pdf-container');
+<?php
+// Configuration pour le JS externalisé (nonce auto via csp_script_tag)
+$pdfViewerConfig = [
+    'pdfUrl' => $pdf_url ?? '',
+    'workerSrc' => 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+];
+?>
 
-        // Bloquer les actions courantes
-        document.addEventListener('contextmenu', e => { e.preventDefault(); return false; });
-        document.addEventListener('keydown', e => {
-            if (e.ctrlKey && (e.key === 's' || e.key === 'S' || e.key === 'p' || e.key === 'P' || e.key === 'u' || e.key === 'U')) {
-                e.preventDefault();
-                alert("L'impression et le téléchargement ne sont pas autorisés.");
-                return false;
-            }
-            if (e.key === 'F12') {
-                e.preventDefault();
-                alert("L'outil de développement est désactivé.");
-                return false;
-            }
-            if (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'C' || e.key === 'J')) {
-                e.preventDefault();
-                return false;
-            }
-        });
-
-
-        // Charger le PDF
-        pdfjsLib.getDocument(url).promise.then(pdf => {
-            container.innerHTML = '';
-            const pageCount = pdf.numPages;
-            let pageNum = 1;
-
-            // Rendre chaque page
-            for (let i = 1; i <= pageCount; i++) {
-                pdf.getPage(i).then(page => {
-                    const scale = 1.2;
-                    const viewport = page.getViewport({ scale: scale });
-                    const canvas = document.createElement('canvas');
-                    canvas.width = viewport.width;
-                    canvas.height = viewport.height;
-                    const pageDiv = document.createElement('div');
-                    const pageLabel = document.createElement('p');
-                    pageLabel.className = 'page-number';
-                    pageLabel.textContent = 'Page ' + i + ' / ' + pageCount;
-                    pageDiv.appendChild(canvas);
-                    pageDiv.appendChild(pageLabel);
-                    container.appendChild(pageDiv);
-
-                    const ctx = canvas.getContext('2d');
-                    page.render({ canvasContext: ctx, viewport: viewport });
-                }).catch(error => {
-                    console.error('Erreur lors du rendu de la page:', error);
-                });
-            }
-
-
-        }).catch(error => {
-            container.innerHTML = '<p style="color:red; padding:20px;">Erreur de chargement: ' + error + '</p>';
-            console.error('Erreur de chargement du PDF:', error);
-        });
-    </script>
+<?= csp_script_tag('', 'window.pdfViewerConfig = ' . json_encode($pdfViewerConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
+<?= csp_script_tag(base_url('assets/js/pdf_viewer_protected.js')) ?>
 </body>
 </html>

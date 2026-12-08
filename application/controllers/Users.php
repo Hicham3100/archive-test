@@ -92,10 +92,31 @@ class Users extends MY_Controller {
             'role'     => $role_value,
             'status'   => $status,
         ]);
+        $user_id = $this->db->insert_id();
+
+        // AUTO-ASSIGNATION RBAC — Garantit la synchronisation grade → rôle RBAC
+        $this->load->model('Rbac_model');
+        $rbac_role = match (strtolower($grade)) {
+            'administrateur' => 'admin',
+            'gestionnaire', 'directeur' => 'gestionnaire',
+            'lecteur' => 'lecteur',
+            default => 'utilisateur',
+        };
+        $role_row = $this->db->get_where('roles', ['name' => $rbac_role])->row();
+        if ($role_row) {
+            $granted_by = (int) $this->session->userdata('user_id');
+            if ($granted_by <= 0) $granted_by = 1; // fallback super_admin
+            $this->db->insert('user_roles', [
+                'user_id'    => $user_id,
+                'role_id'    => $role_row->id,
+                'granted_by' => $granted_by,
+            ]);
+        }
+
         // Structures : tableau depuis les checkboxes ($_POST['structures'][]) ou tableau vide
         $structures = $this->input->post('structures') ?: [];
         $this->Archive_model->update_user_structures($username, $structures);
-        $this->Archive_model->log_activity($this->session->userdata('username'), 'Création utilisateur', $username . ' - Grade: ' . $grade);
+        $this->Archive_model->log_activity($this->session->userdata('username'), 'Création utilisateur', $username . ' - Grade: ' . $grade . ' - Rôle RBAC: ' . $rbac_role);
         $this->session->set_flashdata('success', 'Utilisateur ajouté.');
         redirect('users/index');
     }
@@ -184,11 +205,46 @@ class Users extends MY_Controller {
         // GRADES-01 : Synchroniser le champ role selon le grade
         $data['role'] = ($grade === 'Administrateur') ? 1 : 2;
         if (!empty($password)) $data['password'] = password_hash($password, PASSWORD_ARGON2ID);
+
+        // Récupérer l'ID utilisateur AVANT mise à jour (pour RBAC)
+        $user = $this->db->select('id')->where('username', $original_username)->get('tb_authentification')->row();
+        $user_id = $user ? $user->id : null;
+
         // Structures : tableau depuis les checkboxes ou tableau vide (efface les anciennes)
         $structures = $this->input->post('structures') ?: [];
         $this->Archive_model->update_user_structures($username, $structures);
         $this->db->where('username', $original_username)->update('tb_authentification', $data);
-        $this->Archive_model->log_activity($this->session->userdata('username'), 'Modification utilisateur', $username);
+
+        // SYNCHRONISATION RBAC — Mettre à jour le rôle RBAC si le grade a changé
+        if ($user_id) {
+            $this->load->model('Rbac_model');
+            $rbac_role = match (strtolower($grade)) {
+                'administrateur' => 'admin',
+                'gestionnaire', 'directeur' => 'gestionnaire',
+                'lecteur' => 'lecteur',
+                default => 'utilisateur',
+            };
+            $role_row = $this->db->get_where('roles', ['name' => $rbac_role])->row();
+            if ($role_row) {
+                $granted_by = (int) $this->session->userdata('user_id');
+                if ($granted_by <= 0) $granted_by = 1; // fallback super_admin
+                // Révoquer anciens rôles actifs
+                $this->db->where('user_id', $user_id)
+                         ->where('revoked_at IS NULL')
+                         ->update('user_roles', [
+                             'revoked_at' => date('Y-m-d H:i:s'),
+                             'revoked_by' => $granted_by
+                         ]);
+                // Attribuer nouveau rôle
+                $this->db->insert('user_roles', [
+                    'user_id'    => $user_id,
+                    'role_id'    => $role_row->id,
+                    'granted_by' => $granted_by,
+                ]);
+            }
+        }
+
+        $this->Archive_model->log_activity($this->session->userdata('username'), 'Modification utilisateur', $username . ' - Rôle RBAC: ' . $rbac_role);
         $this->session->set_flashdata('success', 'Utilisateur ' . $username . ' mis à jour.');
         redirect('users/index');
     }

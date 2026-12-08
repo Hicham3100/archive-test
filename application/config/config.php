@@ -384,7 +384,9 @@ $config['sess_samesite'] = 'Lax';
 $config['cookie_prefix']    = 'ci_archive_test_';
 $config['cookie_domain']    = '';
 $config['cookie_path']      = '/';
-$config['cookie_secure']    = FALSE; // Passer à TRUE uniquement après activation complète de HTTPS
+// SEC-01 — cookie_secure : TRUE seulement si HTTPS détecté
+$config['cookie_secure'] = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on')
+    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 $config['cookie_httponly']  = TRUE;
 $config['cookie_samesite']  = 'Lax';
 
@@ -432,7 +434,7 @@ $config['csrf_protection'] = TRUE;
 $config['csrf_token_name'] = 'csrf_test_name';
 $config['csrf_cookie_name'] = 'csrf_cookie_name';
 $config['csrf_expire'] = 7200;
-$config['csrf_regenerate'] = TRUE;  // SEC-01 — Régénération du token après chaque soumission
+$config['csrf_regenerate'] = FALSE; // SEC-01 — Token statique (intranet) — évite 403 sur POST multiples
 $config['csrf_exclude_uris'] = array();
 
 /*

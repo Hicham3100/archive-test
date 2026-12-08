@@ -155,7 +155,7 @@ class Digital extends MY_Controller
 
     private function is_private_path($path)
     {
-        $root=realpath('C:\archive-ged-private');$real=realpath($path);
+        $root = realpath(PRIVATE_STORAGE_PATH);$real=realpath($path);
         return $root&&$real&&strpos(str_replace('/','\\',$real),rtrim(str_replace('/','\\',$root),'\\').'\\')===0;
     }
 

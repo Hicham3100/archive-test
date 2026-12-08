@@ -88,6 +88,13 @@
         </div>
     </div>
 </div>
-<script>
-document.getElementById('printLabels').addEventListener('click',function(){const ids=[...document.querySelectorAll('.box-select:checked')].map(x=>x.value);if(!ids.length){alert('Sélectionnez au moins une boîte');return;}window.open('<?=site_url('physical/labels_pdf')?>?ids='+encodeURIComponent(ids.join(',')));});
-</script>
+
+<?php
+// Configuration pour le JS externalisé (nonce auto via csp_script_tag)
+$physicalArchivesConfig = [
+    'labelsPdfUrl' => site_url('physical/labels_pdf'),
+];
+?>
+
+<?= csp_script_tag('', 'window.physicalArchivesConfig = ' . json_encode($physicalArchivesConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
+<?= csp_script_tag(base_url('assets/js/physical_archives.js')) ?>

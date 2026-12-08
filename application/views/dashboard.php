@@ -68,14 +68,14 @@
     <button type="submit" class="btn btn-sm btn-outline-primary">Appliquer</button>
 </form>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const evoData = <?= json_encode($evolution_docs) ?>;
-    const evoCtx = document.getElementById('evolutionChart')?.getContext('2d');
-    if(evoCtx) new Chart(evoCtx, { type:'line', data:{ labels:evoData.map(i=>i.mois), datasets:[{ label:'Documents', data:evoData.map(i=>i.total), borderColor:'#0d6efd', backgroundColor:'rgba(13,110,253,0.1)', fill:true, tension:0.3 }] }, options:{ responsive:true, maintainAspectRatio:true, plugins:{ legend:{ position:'top' } } } });
-    const structData = <?= json_encode($repartition_structure) ?>;
-    const structCtx = document.getElementById('structureChart')?.getContext('2d');
-    if(structCtx) new Chart(structCtx, { type:'pie', data:{ labels:structData.map(i=>i.structure_dam||'Non défini'), datasets:[{ data:structData.map(i=>i.total), backgroundColor:['#0d6efd','#198754','#ffc107','#dc3545','#6f42c1','#fd7e14','#20c997'] }] }, options:{ responsive:true, maintainAspectRatio:true, plugins:{ legend:{ position:'right', labels:{ boxWidth:10, font:{ size:10 } } } } } });
-});
-</script>
+<?php
+// Configuration pour le JS externalisé (nonce auto via csp_script_tag)
+$dashboardConfig = [
+    'evolutionDocs' => $evolution_docs ?? [],
+    'repartitionStructure' => $repartition_structure ?? [],
+];
+?>
+
+<?= csp_script_tag('https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js') ?>
+<?= csp_script_tag('', 'window.dashboardConfig = ' . json_encode($dashboardConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
+<?= csp_script_tag(base_url('assets/js/dashboard.js')) ?>

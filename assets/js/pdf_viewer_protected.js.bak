@@ -1,0 +1,106 @@
+/**
+ * pdf_viewer_protected.js - Visionneuse PDF sécurisée (pdf.js)
+ * Chargé via csp_script_tag() avec nonce automatique
+ * pdf.js est chargé depuis CDN via csp_script_tag() dans la vue
+ */
+(function () {
+    'use strict';
+
+    // Configuration injectée par la vue via csp_script_tag('', 'window.pdfViewerConfig = {...}')
+    const config = window.pdfViewerConfig || {};
+
+    const pdfUrl = config.pdfUrl || '';
+    const workerSrc = config.workerSrc || 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // Bloquer les actions courantes (clic droit, raccourcis clavier)
+    function initProtection() {
+        document.addEventListener('contextmenu', function (e) {
+            e.preventDefault();
+            return false;
+        });
+
+        document.addEventListener('keydown', function (e) {
+            // Ctrl+S (enregistrer), Ctrl+P (imprimer), Ctrl+U (source), F12 (devtools)
+            if (e.ctrlKey && (e.key === 's' || e.key === 'S' || e.key === 'p' || e.key === 'P' || e.key === 'u' || e.key === 'U')) {
+                e.preventDefault();
+                alert("L'impression et le t\u00e9l\u00e9chargement ne sont pas autoris\u00e9s.");
+                return false;
+            }
+            if (e.key === 'F12') {
+                e.preventDefault();
+                alert("L'outil de d\u00e9veloppement est d\u00e9sactiv\u00e9.");
+                return false;
+            }
+            // Ctrl+Shift+I (inspecteur), Ctrl+Shift+C (inspecteur), Ctrl+Shift+J (console)
+            if (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'C' || e.key === 'J')) {
+                e.preventDefault();
+                return false;
+            }
+        });
+    }
+
+    // Charger et afficher le PDF via pdf.js
+    function loadPdf() {
+        if (!pdfUrl) {
+            const container = document.getElementById('pdf-container');
+            if (container) {
+                container.innerHTML = '<p style="color:red; padding:20px;">Erreur : URL PDF manquante.</p>';
+            }
+            return;
+        }
+
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
+        }
+
+        const container = document.getElementById('pdf-container');
+        if (!container) return;
+
+        // Afficher indicateur de chargement
+        container.innerHTML = '<p>Chargement du document...</p>';
+
+        if (typeof pdfjsLib === 'undefined') {
+            container.innerHTML = '<p style="color:red; padding:20px;">Erreur : pdf.js non charg\u00e9.</p>';
+            return;
+        }
+
+        pdfjsLib.getDocument(pdfUrl).promise
+            .then(function (pdf) {
+                container.innerHTML = '';
+                const pageCount = pdf.numPages;
+
+                for (let i = 1; i <= pageCount; i++) {
+                    pdf.getPage(i).then(function (page) {
+                        const scale = 1.2;
+                        const viewport = page.getViewport({ scale: scale });
+                        const canvas = document.createElement('canvas');
+                        canvas.width = viewport.width;
+                        canvas.height = viewport.height;
+                        const pageDiv = document.createElement('div');
+                        const pageLabel = document.createElement('p');
+                        pageLabel.className = 'page-number';
+                        pageLabel.textContent = 'Page ' + i + ' / ' + pageCount;
+                        pageDiv.appendChild(canvas);
+                        pageDiv.appendChild(pageLabel);
+                        container.appendChild(pageDiv);
+
+                        const ctx = canvas.getContext('2d');
+                        page.render({ canvasContext: ctx, viewport: viewport });
+                    }).catch(function (error) {
+                        console.error('Erreur lors du rendu de la page:', error);
+                    });
+                }
+            })
+            .catch(function (error) {
+                container.innerHTML = '<p style="color:red; padding:20px;">Erreur de chargement: ' + error + '</p>';
+                console.error('Erreur de chargement du PDF:', error);
+            });
+    }
+
+    // Initialisation au chargement du DOM
+    document.addEventListener('DOMContentLoaded', function () {
+        initProtection();
+        loadPdf();
+    });
+
+})();

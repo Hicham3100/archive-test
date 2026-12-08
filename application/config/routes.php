@@ -44,6 +44,7 @@ $route['documents/prearchive']          = 'documents/prearchive';
 $route['documents/save_document']       = 'documents/save_document';
 $route['documents/search_documents_ajax'] = 'documents/search_documents_ajax';
 $route['documents/validate_document']   = 'documents/validate_document';
+$route['documents/get_prearchive_document/(:num)'] = 'documents/get_prearchive_document/$1';
 $route['documents/archive_final']       = 'documents/archive_final';
 $route['documents/search_archives_ajax'] = 'documents/search_archives_ajax';
 $route['documents/log_consultation_ajax'] = 'documents/log_consultation_ajax';

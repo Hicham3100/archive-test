@@ -98,29 +98,15 @@
         </div>
     </div>
 </div>
-<script>
-(function(){
-    document.querySelectorAll('.move-node').forEach(function(btn){
-        btn.addEventListener('click', function(){
-            var li=btn.closest('.classification-node');
-            document.getElementById('moveNodeId').value=li.dataset.nodeId;
-            document.getElementById('moveParentId').value='0';
-            new bootstrap.Modal(document.getElementById('classificationMoveModal')).show();
-        });
-    });
-    document.querySelectorAll('.classification-node').forEach(function(li){
-        li.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain',li.dataset.nodeId);});
-        li.addEventListener('dragover',function(e){e.preventDefault();});
-        li.addEventListener('drop',function(e){
-            e.preventDefault();
-            var nodeId=e.dataTransfer.getData('text/plain');
-            var reason=prompt('Motif du déplacement');
-            if(!reason)return;
-            var form=new FormData();
-            form.append('node_id',nodeId); form.append('parent_id',li.dataset.nodeId); form.append('ordre','0'); form.append('reason',reason);
-            form.append("<?= $this->security->get_csrf_token_name() ?>","<?= $this->security->get_csrf_hash() ?>");
-            fetch("<?= site_url('classification/move_node') ?>",{method:'POST',body:form,credentials:'same-origin'}).then(r=>r.json()).then(r=>{alert(r.message); if(r.status)location.reload();});
-        });
-    });
-})();
-</script>
+
+<?php
+// Configuration pour le JS externalisé (nonce auto via csp_script_tag)
+$classificationPlanConfig = [
+    'moveNodeUrl' => site_url('classification/move_node'),
+    'csrfTokenName' => $this->security->get_csrf_token_name(),
+    'csrfTokenHash' => $this->security->get_csrf_hash(),
+];
+?>
+
+<?= csp_script_tag('', 'window.classificationPlanConfig = ' . json_encode($classificationPlanConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
+<?= csp_script_tag(base_url('assets/js/classification_plan.js')) ?>
