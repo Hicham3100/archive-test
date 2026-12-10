@@ -17,3 +17,12 @@ $hook['post_controller_constructor'][] = [
     'filepath' => 'hooks',
     'params'   => []
 ];
+
+// Hook post_controller : injecte le token CSRF régénéré dans les headers de réponse
+$hook['post_controller'][] = [
+    'class'    => 'SecurityHeaders',
+    'function' => 'injectCsrfHeaders',
+    'filename' => 'SecurityHeaders.php',
+    'filepath' => 'hooks',
+    'params'   => []
+];

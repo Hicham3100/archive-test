@@ -384,7 +384,13 @@ $config['sess_samesite'] = 'Lax';
 $config['cookie_prefix']    = 'ci_archive_test_';
 $config['cookie_domain']    = '';
 $config['cookie_path']      = '/';
+<<<<<<< HEAD
 $config['cookie_secure']    = FALSE; // Passer à TRUE uniquement après activation complète de HTTPS
+=======
+// SEC-01 — cookie_secure : TRUE seulement si HTTPS détecté
+$config['cookie_secure'] = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on')
+    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+>>>>>>> 71373487676c980b51911e329c7158f4dcd7b804
 $config['cookie_httponly']  = TRUE;
 $config['cookie_samesite']  = 'Lax';
 

@@ -61,6 +61,20 @@ if (file_exists($_env_file)) {
 }
 unset($_env_file, $lines, $line, $key, $value);
 
+// SEC-02 — Génération automatique ENCRYPTION_KEY en développement
+if (!getenv('ENCRYPTION_KEY') && ENVIRONMENT !== 'production') {
+    $key = bin2hex(random_bytes(32));
+    if (is_writable(__DIR__ . '/.env')) {
+        file_put_contents(__DIR__ . '/.env', "\nENCRYPTION_KEY=" . $key . "\n", FILE_APPEND | LOCK_EX);
+        putenv("ENCRYPTION_KEY=" . $key);
+    } else {
+        error_log('WARNING: .env non accessible en écriture, ENCRYPTION_KEY non générée.');
+    }
+}
+
+// Définition du chemin de stockage privé (depuis .env ou défaut Windows)
+define('PRIVATE_STORAGE_PATH', rtrim(getenv('PRIVATE_STORAGE_PATH') ?: 'C:/archive-ged-private', '/\\'));
+
 // Création automatique des dossiers de cache requis
 foreach ([
     __DIR__ . '/application/cache/sessions',

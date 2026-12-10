@@ -108,7 +108,7 @@
             </div>
             <div class="col-md-6">
                 <label for="nature_document" class="form-label">Nature du document</label>
-                <select class="form-select" name="nature_document" id="nature_document" required onchange="toggleDAM()">
+                <select class="form-select" name="nature_document" id="nature_document" required>
                     <option value="">Sélectionner</option>
                     <option value="Interne">Interne</option>
                     <option value="Externe">Externe</option>
@@ -116,7 +116,7 @@
             </div>
             <div class="col-md-6">
                 <label for="sous_nature" class="form-label">Sous nature</label>
-                <select class="form-select" name="sous_nature" id="sous_nature" disabled onchange="toggleStructureDAM()">
+                <select class="form-select" name="sous_nature" id="sous_nature" disabled>
                     <option value="">-- Choisir --</option>
                     <option value="D.A.M">D.A.M</option>
                     <option value="D.I.D.A">D.I.D.A</option>
@@ -158,10 +158,10 @@
                 <label for="description" class="form-label">Description</label>
                 <textarea class="form-control" name="description" id="description" rows="3"></textarea>
             </div>
-            <!-- <div class="col-12">
+            <div class="col-12">
                 <label for="fichier" class="form-label">Fichier</label>
-                <input type="file" class="form-control" name="fichier" id="fichier">
-            </div> -->
+                <input type="file" class="form-control" name="fichier" id="fichier" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.png">
+            </div>
           </div>
         </div>
         <div class="modal-footer mt-3">
@@ -172,97 +172,3 @@
     </form>
   </div>
 </div>
-
-<script>
-    // Fonctions pour le formulaire d'enregistrement d'archive
-    var allStructureOptions = [];
-
-    document.addEventListener('DOMContentLoaded', function() {
-        // Sauvegarde des options de structure
-        var structureSelect = document.getElementById('structure_dam');
-        if (structureSelect) {
-            for (var i = 0; i < structureSelect.options.length; i++) {
-                allStructureOptions.push({
-                    value: structureSelect.options[i].value,
-                    text: structureSelect.options[i].text
-                });
-            }
-        }
-    });
-
-    function toggleDAM() {
-        var nature = document.getElementById('nature_document').value;
-        var sousNature = document.getElementById('sous_nature');
-        var structureDAM = document.getElementById('structure_dam');
-        var structureExterne = document.getElementById('structure_externe');
-
-        if (nature === 'Interne') {
-            sousNature.disabled = false;
-            structureExterne.disabled = true;
-            structureExterne.value = '';
-            structureDAM.disabled = true;
-            structureDAM.value = '';
-        } else if (nature === 'Externe') {
-            sousNature.disabled = true;
-            sousNature.value = '';
-            structureDAM.disabled = true;
-            structureDAM.value = '';
-            structureExterne.disabled = false;
-        } else {
-            sousNature.disabled = true;
-            sousNature.value = '';
-            structureDAM.disabled = true;
-            structureDAM.value = '';
-            structureExterne.disabled = true;
-            structureExterne.value = '';
-        }
-        resetStructureOptions();
-    }
-
-    function toggleStructureDAM() {
-        var sousNature = document.getElementById('sous_nature').value;
-        var structureDAM = document.getElementById('structure_dam');
-
-        if (sousNature === 'D.A.M') {
-            structureDAM.disabled = false;
-            var allowedValues = ['Direction', 'SRH', 'SFC', 'SMG'];
-
-            structureDAM.innerHTML = '';
-            var emptyOpt = document.createElement('option');
-            emptyOpt.value = '';
-            emptyOpt.text = '-- Choisir --';
-            structureDAM.appendChild(emptyOpt);
-
-            allStructureOptions.forEach(function(opt) {
-                if (allowedValues.indexOf(opt.value) !== -1) {
-                    var option = document.createElement('option');
-                    option.value = opt.value;
-                    option.text = opt.text;
-                    structureDAM.appendChild(option);
-                }
-            });
-        } else {
-            structureDAM.disabled = true;
-            structureDAM.value = '';
-            resetStructureOptions();
-        }
-    }
-
-    function resetStructureOptions() {
-        var structureDAM = document.getElementById('structure_dam');
-        if (!structureDAM) return;
-        structureDAM.innerHTML = '';
-        var emptyOpt = document.createElement('option');
-        emptyOpt.value = '';
-        emptyOpt.text = '-- Choisir --';
-        structureDAM.appendChild(emptyOpt);
-        allStructureOptions.forEach(function(opt) {
-            if (opt.value !== '') {
-                var option = document.createElement('option');
-                option.value = opt.value;
-                option.text = opt.text;
-                structureDAM.appendChild(option);
-            }
-        });
-    }
-</script>

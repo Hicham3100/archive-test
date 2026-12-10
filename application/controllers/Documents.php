@@ -86,6 +86,7 @@ class Documents extends MY_Controller {
                 $fichier_path = 'uploads/documents/' . $this->upload->data('file_name');
             }
         }
+        
         $data = [
             'numero_boite'      => $this->input->post('numero_boite', TRUE),
             'emetteur'          => $this->input->post('emetteur', TRUE),
@@ -150,26 +151,27 @@ class Documents extends MY_Controller {
         $document_id  = $this->input->post('document_id');
         $numero_boite = $this->input->post('numero_boite');
         $document     = $this->Archive_model->get_document_by_id($document_id);
-        if (!$document || empty($_FILES['fichier']['name'])) {
-            echo json_encode(['status' => false, 'message' => 'Document ou fichier manquant.']);
+        if (!$document) {
+            echo json_encode(['status' => false, 'message' => 'Document introuvable.']);
             return;
         }
+        // Utiliser le fichier existant du document pré-archive
+        $file_path = $document->fichier;
+        if (empty($file_path) || !file_exists(FCPATH . $file_path)) {
+            echo json_encode(['status' => false, 'message' => 'Fichier source manquant sur le disque.']);
+            return;
+        }
+        // Copier le fichier vers assets/archives/ (structure par boîte)
         $folder_name = str_pad($numero_boite, 7, '0', STR_PAD_LEFT);
         $upload_path = FCPATH . 'assets/archives/' . $folder_name . '/';
         if (!is_dir($upload_path)) mkdir($upload_path, 0755, true);
-        $file_ext  = pathinfo($_FILES['fichier']['name'], PATHINFO_EXTENSION);
-        $file_name = 'doc_' . $document_id . '.' . $file_ext;
-        $config['upload_path']   = $upload_path;
-        $config['allowed_types'] = 'pdf';
-        $config['max_size']      = 10240;
-        $config['file_name']     = $file_name;
-        $config['overwrite']     = true;
-        $this->load->library('upload', $config);
-        if (!$this->upload->do_upload('fichier')) {
-            echo json_encode(['status' => false, 'message' => $this->upload->display_errors()]);
+        $file_name   = basename($file_path);
+        $dest_path   = $upload_path . $file_name;
+        if (!copy(FCPATH . $file_path, $dest_path)) {
+            echo json_encode(['status' => false, 'message' => 'Échec copie fichier.']);
             return;
         }
-        $file_path = 'assets/archives/' . $folder_name . '/' . $file_name;
+        $archive_file_path = 'assets/archives/' . $folder_name . '/' . $file_name;
         $data = [
             'numero_boite'      => $document->numero_boite,
             'emetteur'          => $document->emetteur,
@@ -182,7 +184,7 @@ class Documents extends MY_Controller {
             'date_creation'     => $document->date_creation,
             'type_document'     => $document->type_document,
             'description'       => $document->description,
-            'fichier'           => $file_path,
+            'fichier'           => $archive_file_path,
             'created_by'        => $this->session->userdata('username'),
             'created_at'        => date('Y-m-d H:i:s'),
         ];
@@ -258,6 +260,7 @@ class Documents extends MY_Controller {
      */
     public function view_pdf_protected() {
         $this->_check_login();
+        
         $file = $this->input->get('file');
         if (empty($file)) show_404();
 
@@ -266,6 +269,7 @@ class Documents extends MY_Controller {
         $allowed_dirs = [
             rtrim(FCPATH . 'assets/archives/', '/\\') . DIRECTORY_SEPARATOR,
             rtrim(FCPATH . 'uploads/', '/\\') . DIRECTORY_SEPARATOR,
+            rtrim(FCPATH . 'uploads/documents/', '/\\') . DIRECTORY_SEPARATOR,
         ];
         $is_valid = false;
         foreach ($allowed_dirs as $dir) {
@@ -407,5 +411,31 @@ class Documents extends MY_Controller {
     public function get_structures_list() {
         $this->_check_login();
         echo json_encode($this->Archive_model->get_structures_list());
+    }
+
+    /**
+     * Retourne les informations d'un document de pré-archive (AJAX)
+     * Utilisé par la modale de validation pour afficher le document
+     */
+    public function get_prearchive_document($id) {
+        $this->_check_login();
+        header('Content-Type: application/json');
+        if (!$this->_can_see_prearchive()) {
+            echo json_encode(null);
+            return;
+        }
+        $doc = $this->db->get_where('tb_documents', ['id' => (int)$id])->row();
+        if (!$doc) {
+            echo json_encode(null);
+            return;
+        }
+        echo json_encode([
+            'id'              => $doc->id,
+            'numero_boite'    => $doc->numero_boite,
+            'reference'       => $doc->reference,
+            'emetteur'        => $doc->emetteur,
+            'destinataire'    => $doc->destinataire,
+            'fichier'         => $doc->fichier,
+        ]);
     }
 }

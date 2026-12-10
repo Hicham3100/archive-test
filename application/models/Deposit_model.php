@@ -154,8 +154,10 @@ class Deposit_model extends CI_Model
         $html.='</tbody></table></body></html>';
 
         $dompdf=new Dompdf\Dompdf();$dompdf->loadHtml($html,'UTF-8');$dompdf->setPaper('A4','portrait');$dompdf->render();
-        $bytes=$dompdf->output();$path='C:\\archive-ged-private\\bordereaux\\bordereau-'.$deposit['number'].'.pdf';
-        $dir=dirname($path);if(!is_dir($dir))mkdir($dir,0750,true);if(!file_put_contents($path,$bytes))return [false,'Génération impossible'];
+        $bytes=$dompdf->output();
+        $dir = PRIVATE_STORAGE_PATH . DIRECTORY_SEPARATOR . 'bordereaux';
+        $path = $dir . DIRECTORY_SEPARATOR . 'bordereau-' . $deposit['number'] . '.pdf';
+        if(!is_dir($dir))mkdir($dir,0750,true);if(!file_put_contents($path,$bytes))return [false,'Génération impossible'];
         $sha=hash_file('sha256',$path);
         $this->db->update('deposit_registers',['bordereau_path'=>$path,'bordereau_sha256'=>$sha],['id'=>(int)$deposit_id]);
         $this->db->insert('deposit_audit',['deposit_id'=>(int)$deposit_id,'action'=>'bordereau_genere','details'=>'Bordereau PDF généré','actor_user_id'=>(int)$actor_id,'ip_address'=>$this->input->ip_address()]);

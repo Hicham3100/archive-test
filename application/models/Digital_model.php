@@ -67,9 +67,8 @@ class Digital_model extends CI_Model
         $info=$validated[1];
 
         $existing=$this->find_by_sha($info['sha']);
-        $private_root='C:\archive-ged-private';
-        $documents_dir=$private_root.'\documents';
-        $versions_dir=$private_root.'\versions';
+        $documents_dir = PRIVATE_STORAGE_PATH . DIRECTORY_SEPARATOR . 'documents';
+        $versions_dir = PRIVATE_STORAGE_PATH . DIRECTORY_SEPARATOR . 'versions';
         if(!is_dir($documents_dir))mkdir($documents_dir,0750,true);
         if(!is_dir($versions_dir))mkdir($versions_dir,0750,true);
 

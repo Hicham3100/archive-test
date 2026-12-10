@@ -89,7 +89,11 @@ $autoload['drivers'] = array();
 |
 |	$autoload['helper'] = array('url', 'file');
 */
+<<<<<<< HEAD
 $autoload['helper'] = array('url','form','security','menu','retro');
+=======
+$autoload['helper'] = array('url','form','security','csp');
+>>>>>>> 71373487676c980b51911e329c7158f4dcd7b804
 
 /*
 | -------------------------------------------------------------------

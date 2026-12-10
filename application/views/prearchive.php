@@ -45,81 +45,51 @@
 <div class="modal fade" id="validateModal" tabindex="-1">
     <div class="modal-dialog modal-md">
         <div class="modal-content">
-            <form id="validateForm" enctype="multipart/form-data">
+            <form id="validateForm">
                 <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
-                <div class="modal-header bg-success text-white"><h6 class="modal-title">Finaliser</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-header bg-success text-white">
+                    <h6 class="modal-title">Finaliser la validation</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
                 <div class="modal-body">
                     <input type="hidden" name="document_id" id="document_id">
-                    <div class="mb-2"><label class="form-label small">Numéro de boîte</label><input type="text" name="numero_boite" class="form-control form-control-sm" required></div>
-                    <div class="mb-2"><label class="form-label small">Fichier final (PDF)</label><input type="file" name="fichier" class="form-control form-control-sm" required></div>
+
+                    <div class="mb-2">
+                        <label class="form-label small">Numéro de boîte *</label>
+                        <input type="text" name="numero_boite" id="modal_numero_boite" class="form-control form-control-sm" required>
+                    </div>
+
+                    <div class="alert alert-info alert-sm mb-2">
+                        <i class="bi bi-info-circle"></i> Le fichier existant sera copié vers l'archive. Vérifiez le PDF ci-dessous.
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <a href="#" id="btn-view-pdf" target="_blank" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-file-pdf"></i> Consulter le PDF
+                        </a>
+                    </div>
                 </div>
-                <div class="modal-footer"><button type="submit" class="btn btn-sm btn-success">Archiver</button></div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-sm btn-success w-100">Confirmer la validation</button>
+                </div>
             </form>
         </div>
     </div>
 </div>
 </main>
 
-<script>
-var site_url = "<?= site_url() ?>";
-var userRole = "<?= $this->session->userdata('role') ?>";
-var userGrade = "<?= $this->session->userdata('grade') ?>";
-var isAdminOrGest = <?= $is_admin_or_gest ? 'true' : 'false' ?>;
-// GRADES-01 : Bouton Valider visible pour Admin + Gestionnaire
-var canValidate = <?= ($this->session->userdata('role') == 1 || in_array($this->session->userdata('grade'), ['Gestionnaire', 'Directeur'])) ? 'true' : 'false' ?>;
-var currentPage = 1, perPage = 10;
+<?php
+// Configuration pour le JS externalisé (nonce auto via csp_script_tag)
+$prearchiveConfig = [
+    'siteUrl' => site_url(),
+    'baseUrl' => base_url(),
+    'userRole' => $this->session->userdata('role'),
+    'userGrade' => $this->session->userdata('grade'),
+    'isAdminOrGest' => $is_admin_or_gest,
+    'canValidate' => ($this->session->userdata('role') == 1 || in_array($this->session->userdata('grade'), ['Gestionnaire', 'Directeur'])),
+];
+?>
 
-function escapeHtml(s){ return String(s??'').replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];}); }
-
-$(document).ready(function(){
-    loadFilters();
-    $('#searchEmetteur, #searchDestinataire, #searchSousNature, #searchDateDebut, #searchDateFin').on('change', function(){ fetchDocuments(1); });
-    if(isAdminOrGest) $('#searchStructure').on('change', function(){ fetchDocuments(1); });
-    $('#btnReset').on('click', function(){ $('#searchEmetteur,#searchDestinataire,#searchSousNature,#searchDateDebut,#searchDateFin').val(''); if(isAdminOrGest) $('#searchStructure').val(''); fetchDocuments(1); });
-    $('#validateForm').on('submit', function(e){
-        e.preventDefault();
-        $.ajax({ url: site_url+'archive/validate_document', type:'POST', data:new FormData(this), contentType:false, processData:false, dataType:'json', success: function(res){ if(res.status){ $('#validateModal').modal('hide'); fetchDocuments(currentPage); } else alert(res.message); } });
-    });
-    fetchDocuments(1);
-});
-
-function loadFilters() {
-    $.getJSON(site_url+'archive/get_emetteurs', d=>{ let o='<option value="">Tous</option>'; d.forEach(i=>o+='<option>'+escapeHtml(i)+'</option>'); $('#searchEmetteur').html(o); });
-    $.getJSON(site_url+'archive/get_destinataires', d=>{ let o='<option value="">Tous</option>'; d.forEach(i=>o+='<option>'+escapeHtml(i)+'</option>'); $('#searchDestinataire').html(o); });
-    $.getJSON(site_url+'archive/get_sous_natures', d=>{ let o='<option value="">Tous</option>'; d.forEach(i=>o+='<option>'+escapeHtml(i)+'</option>'); $('#searchSousNature').html(o); });
-    if(isAdminOrGest) $.getJSON(site_url+'archive/get_structures_list', d=>{ let o='<option value="">Toutes</option>'; d.forEach(i=>o+='<option>'+escapeHtml(i)+'</option>'); $('#searchStructure').html(o); });
-}
-
-function fetchDocuments(page) {
-    currentPage = page||1;
-    let data = { emetteur:$('#searchEmetteur').val(), destinataire:$('#searchDestinataire').val(), sous_nature:$('#searchSousNature').val(), date_debut:$('#searchDateDebut').val(), date_fin:$('#searchDateFin').val(), page:currentPage, per_page:perPage };
-    if(isAdminOrGest) data.structure = $('#searchStructure').val();
-    $.post(site_url+'archive/search_documents_ajax', data, function(res){
-        let d = res.data||[], total = res.total||0, totalPages = res.total_pages||1;
-        let t = '';
-        if(d.length){
-            $('#resultCount').html(`<span class="badge bg-secondary">${total} résultat(s) - Page ${currentPage}/${totalPages}</span>`);
-            d.forEach(doc=>{
-                // GRADES-01 : Valider = Admin + Gestionnaire
-                let valBtn = canValidate ? `<button class="btn btn-sm btn-success btn-validate" data-id="${doc.id}">Valider</button>` : '-';
-                t += `<tr>
-                    <td>${escapeHtml(doc.numero_boite)}</td><td>${escapeHtml(doc.emetteur)}</td><td>${escapeHtml(doc.destinataire)}</td>
-                    <td>${escapeHtml(doc.nature_document)}</td><td>${escapeHtml(doc.sous_nature)}</td><td>${escapeHtml(doc.structure_dam)}</td>
-                    <td>${escapeHtml(doc.reference)}</td><td>${escapeHtml(doc.date_creation)}</td><td>${escapeHtml(doc.type_document)}</td>
-                    <td>${escapeHtml(doc.created_by)}</td><td>${valBtn}</td>
-                </tr>`;
-            });
-        } else { t = '<tr><td colspan="11" class="text-center">Aucun document</td></tr>'; $('#resultCount').html('<span class="badge bg-warning">0 résultat</span>'); }
-        $('#documentsBody').html(t);
-        let pages='';
-        if(totalPages>1){
-            pages+=`<li class="page-item ${currentPage<=1?'disabled':''}"><a class="page-link" data-page="${currentPage-1}">←</a></li>`;
-            for(let i=Math.max(1,currentPage-2); i<=Math.min(totalPages,currentPage+2); i++) pages+=`<li class="page-item ${i==currentPage?'active':''}"><a class="page-link" data-page="${i}">${i}</a></li>`;
-            pages+=`<li class="page-item ${currentPage>=totalPages?'disabled':''}"><a class="page-link" data-page="${currentPage+1}">→</a></li>`;
-        }
-        $('#paginationLinks').html(pages);
-        $('.btn-validate').click(function(){ $('#document_id').val($(this).data('id')); new bootstrap.Modal(document.getElementById('validateModal')).show(); });
-    },'json');
-}
-$(document).on('click', '#paginationLinks .page-link', function(e){ e.preventDefault(); let p=$(this).data('page'); if(p&&p!=currentPage) fetchDocuments(p); });
-</script>
+<?= csp_script_tag('https://code.jquery.com/jquery-3.7.1.min.js') ?>
+<?= csp_script_tag('', 'window.prearchiveConfig = ' . json_encode($prearchiveConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
+<?= csp_script_tag(base_url('assets/js/prearchive.js')) ?>

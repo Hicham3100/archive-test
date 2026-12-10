@@ -184,83 +184,15 @@
     </div>
 </div>
 
-<script>
-/* ------------------------------------------------------------------ */
-/* Descriptions des grades pour l'aide contextuelle                    */
-/* ------------------------------------------------------------------ */
-const gradeDescriptions = {
-    'Administrateur': 'Accès complet : gestion des utilisateurs, administration, archives, personnel.',
-    'Gestionnaire'  : 'Consultation + ajout/modification des archives. Pas d\'accès à l\'administration.',
-    'Utilisateur'   : 'Lecture seule : consultation des archives uniquement.'
-};
-
-document.getElementById('grade').addEventListener('change', function () {
-    document.getElementById('gradeHelp').textContent = gradeDescriptions[this.value] || '';
-});
-
-/* ------------------------------------------------------------------ */
-/* Cocher / Décocher toutes les structures                             */
-/* ------------------------------------------------------------------ */
-function toggleAllStructures(state) {
-    document.querySelectorAll('.structure-cb').forEach(cb => cb.checked = state);
-}
-
-/* ------------------------------------------------------------------ */
-/* Définit les structures cochées depuis une chaîne CSV                */
-/* ------------------------------------------------------------------ */
-function setStructures(csvString) {
-    // Décocher tout d'abord
-    document.querySelectorAll('.structure-cb').forEach(cb => cb.checked = false);
-    if (!csvString) return;
-    const parts = csvString.split(',').map(s => s.trim());
-    parts.forEach(function (s) {
-        const cb = document.getElementById('struct_' + s);
-        if (cb) cb.checked = true;
-    });
-}
-
-/* ------------------------------------------------------------------ */
-/* Prépare le modal pour l'ajout d'un nouvel utilisateur              */
-/* ------------------------------------------------------------------ */
-function prepareAdd() {
-    document.getElementById('userForm').action = site_url + 'users/add';
-    document.getElementById('original_username').value = '';
-    document.getElementById('lname').value   = '';
-    document.getElementById('fname').value   = '';
-    document.getElementById('username').value = '';
-    document.getElementById('password').value = '';
-    document.getElementById('grade').value   = 'Gestionnaire';
-    document.getElementById('status').value  = 'enabled';
-    document.getElementById('gradeHelp').textContent = gradeDescriptions['Gestionnaire'];
-    document.getElementById('userModalLabel').textContent = 'Ajouter un utilisateur';
-    setStructures('');
-    var modal = new bootstrap.Modal(document.getElementById('userModal'));
-    modal.show();
-}
-
-/* ------------------------------------------------------------------ */
-/* Prépare le modal pour l'édition d'un utilisateur existant          */
-/* ------------------------------------------------------------------ */
-function editUser(username) {
-    $.getJSON(site_url + 'users/get_details/' + username, function (u) {
-        if (!u || u.status === 'error') {
-            alert('Impossible de charger les données de cet utilisateur.');
-            return;
-        }
-        document.getElementById('userForm').action = site_url + 'users/edit';
-        document.getElementById('original_username').value = u.username;
-        document.getElementById('lname').value    = u.lname   || '';
-        document.getElementById('fname').value    = u.fname   || '';
-        document.getElementById('username').value = u.username || '';
-        document.getElementById('grade').value    = u.grade   || 'Utilisateur';
-        document.getElementById('status').value   = u.status  || 'enabled';
-        document.getElementById('password').value = '';
-        document.getElementById('gradeHelp').textContent = gradeDescriptions[u.grade] || '';
-        document.getElementById('userModalLabel').textContent = 'Modifier : ' + u.username;
-        setStructures(u.structures);
-        var modal = new bootstrap.Modal(document.getElementById('userModal'));
-        modal.show();
-    });
-}
-</script>
 </main>
+
+<?php
+// Configuration pour le JS externalisé (nonce auto via csp_script_tag)
+$usersConfig = [
+    'siteUrl' => site_url(),
+    'baseUrl' => base_url(),
+];
+?>
+
+<?= csp_script_tag('', 'window.usersConfig = ' . json_encode($usersConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
+<?= csp_script_tag(base_url('assets/js/users.js')) ?>
