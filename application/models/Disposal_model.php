@@ -77,6 +77,19 @@ class Disposal_model extends CI_Model
             $this->db->update('disposal_registers',['status'=>'valide_niveau_1','first_validator_id'=>(int)$actor_id,'first_validated_at'=>date('Y-m-d H:i:s'),'updated_by'=>(int)$actor_id],['id'=>(int)$disposal_id]);
         }elseif($level===2){
             if($r['status']!=='valide_niveau_1')return [false,'Deuxième niveau indisponible'];
+
+            // === SÉPARATION DES POUVOIRS (CORRECTION AUDIT) ===
+            if (!empty($r['first_validator_id']) && (int)$r['first_validator_id'] === (int)$actor_id) {
+                $this->db->insert('disposal_audit', [
+                    'disposal_id' => (int)$disposal_id,
+                    'action'      => 'validation_niveau_2_bloquee',
+                    'details'     => 'Tentative de double validation par le même utilisateur (ID: ' . $actor_id . ')',
+                    'actor_user_id' => (int)$actor_id,
+                    'ip_address'  => $this->input->ip_address()
+                ]);
+                return [false, 'Séparation des pouvoirs : vous ne pouvez pas valider les deux niveaux.'];
+            }
+
             $this->db->update('disposal_registers',['status'=>'valide_niveau_2','second_validator_id'=>(int)$actor_id,'second_validated_at'=>date('Y-m-d H:i:s'),'updated_by'=>(int)$actor_id],['id'=>(int)$disposal_id]);
         }else return [false,'Niveau invalide'];
         $this->db->insert('disposal_audit',['disposal_id'=>(int)$disposal_id,'action'=>'validation_niveau_'.$level,'details'=>'Validation niveau '.$level,'actor_user_id'=>(int)$actor_id,'ip_address'=>$this->input->ip_address()]);

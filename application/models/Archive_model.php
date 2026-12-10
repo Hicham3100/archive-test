@@ -191,6 +191,10 @@ class Archive_model extends CI_Model {
         return $this->db->get_where('tb_archives', ['fichier' => $file_path])->row_array();
     }
 
+    public function get_document_by_file($file_path) {
+        return $this->db->get_where('tb_documents', ['fichier' => $file_path])->row_array();
+    }
+
     // ========== AUTOCOMPLÉTIONS ==========
     public function get_emetteurs() {
         $this->db->select('DISTINCT emetteur');
@@ -492,5 +496,28 @@ class Archive_model extends CI_Model {
             ->or_like('prenom', $search)
             ->group_end();
         return $this->db->count_all_results();
+    }
+
+    /**
+     * Retourne la liste des structures DAM disponibles
+     * Utilisée pour les listes déroulantes (formulaires)
+     */
+    public function get_structures_list()
+    {
+        // Liste codée en dur (à adapter selon votre organigramme réel)
+        return [
+            'Direction',
+            'SRH',
+            'SFC',
+            'SMG',
+            'D.A.G',
+            'D.I.D.A',
+            'D.S.P.P',
+            'D.R.I',
+            'D.S.I.R.S',
+            'D.G.S',
+            'D.O.T',
+            'D.E.G.P'
+        ];
     }
 }

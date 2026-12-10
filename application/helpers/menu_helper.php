@@ -8,8 +8,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  *
  * Règles (décision validée) :
  *   Administrateur (role=1)  → tout visible
- *   Gestionnaire             → archives, pré-archives, personnel
+ *   Gestionnaire             → pré-archives, stock antérieur, archives finales, personnel, prêts, admin
  *   Utilisateur              → accueil + archives finales uniquement
+ *   Lecteur (SRH)            → + personnel sortant
  *
  * @param  int    $role     1 = Administrateur, autre = role standard
  * @param  string $grade    'Gestionnaire', 'Utilisateur', 'Directeur' (legacy)...
@@ -23,10 +24,14 @@ if (!function_exists('build_navigation_menus')) {
         $is_gestionnaire = !$is_admin && in_array($grade, ['Gestionnaire', 'Directeur']);
         // Utilisateur = ni admin ni gestionnaire
 
-        // ---- Menus de base : TOUS les utilisateurs connectés ----
-        $menus = [
-            ['title' => 'Accueil',          'url' => 'documents/index',       'icone' => 'bi bi-house-fill',        'ordre' => 1],
-            ['title' => 'Archives finales',  'url' => 'documents/archive_final','icone' => 'bi bi-archive-fill',     'ordre' => 3],
+        $menus = [];
+
+        // ---- Accueil : TOUS ----
+        $menus[] = [
+            'title'  => 'Accueil',
+            'url'    => 'documents/index',
+            'icone'  => 'bi bi-house-fill',
+            'ordre'  => 1,
         ];
 
         // ---- Pré-archives : Admin + Gestionnaire ----
@@ -39,13 +44,31 @@ if (!function_exists('build_navigation_menus')) {
             ];
         }
 
+        // ---- Stock Antérieur (Rétro) : Admin + Gestionnaire ----
+        if ($is_admin || $is_gestionnaire) {
+            $menus[] = [
+                'title'  => 'Stock Antérieur',
+                'url'    => 'retro/index',
+                'icone'  => 'bi bi-box-seam',
+                'ordre'  => 3,
+            ];
+        }
+
+        // ---- Archives finales : TOUS (ordre différent selon rôle) ----
+        $menus[] = [
+            'title'  => 'Archives finales',
+            'url'    => 'documents/archive_final',
+            'icone'  => 'bi bi-archive-fill',
+            'ordre'  => ($is_admin || $is_gestionnaire) ? 4 : 2,
+        ];
+
         // ---- Personnel sortant : Admin + Gestionnaire + SRH ----
         if ($is_admin || $is_gestionnaire || $has_srh) {
             $menus[] = [
                 'title'  => 'Personnels sortant',
                 'url'    => 'personnel/index',
                 'icone'  => 'bi bi-people-fill',
-                'ordre'  => 4,
+                'ordre'  => ($is_admin || $is_gestionnaire) ? 5 : 3,
             ];
         }
 
@@ -55,7 +78,7 @@ if (!function_exists('build_navigation_menus')) {
                 'title'    => 'Administration',
                 'url'      => '#',
                 'icone'    => 'bi bi-gear-fill',
-                'ordre'    => 5,
+                'ordre'    => 6,
                 'submenus' => [
                     ['title' => 'Tableau de bord',     'url' => 'admin/dashboard',    'icone' => 'bi bi-speedometer2'],
                     ['title' => 'Utilisateurs',         'url' => 'users/index',        'icone' => 'bi bi-people'],
@@ -81,7 +104,7 @@ if (!function_exists('build_navigation_menus')) {
                 'title'  => 'Prêts & consultations',
                 'url'    => 'loans/index',
                 'icone'  => 'bi bi-box-arrow-right',
-                'ordre'  => 6,
+                'ordre'  => $is_admin ? 7 : 6,
             ];
         }
 
@@ -100,7 +123,7 @@ if (!function_exists('build_navigation_menus')) {
             'title'  => 'Recherche avancée',
             'url'    => 'global_search/index',
             'icone'  => 'bi bi-search',
-            'ordre'  => 7,
+            'ordre'  => $is_admin ? 9 : ($is_gestionnaire ? 7 : 4),
         ];
 
         // ---- Aide et documentation : Tous les utilisateurs connectés ----
@@ -108,7 +131,7 @@ if (!function_exists('build_navigation_menus')) {
             'title'  => 'Aide & documentation',
             'url'    => 'help/index',
             'icone'  => 'bi bi-question-circle-fill',
-            'ordre'  => 9,
+            'ordre'  => $is_admin ? 10 : ($is_gestionnaire ? 8 : 5),
         ];
 
         usort($menus, function ($a, $b) {

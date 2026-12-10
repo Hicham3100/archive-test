@@ -271,8 +271,17 @@ class MY_Controller extends CI_Controller {
         }
 
         // Compatibilité temporaire pendant la migration : anciens rôles uniquement.
-        if ((int) $this->session->userdata('role') === 1) {
-            return in_array($action, ['consulter','ajouter','modifier','supprimer','telecharger'], true);
+        $role = (int) $this->session->userdata('role');
+        $grade = $this->session->userdata('grade');
+        $is_admin = ($role === 1);
+        $is_gestionnaire = !$is_admin && in_array($grade, ['Gestionnaire', 'Directeur']);
+
+        $retro_actions = ['creer','scanner','classer','valider'];
+        $common_actions = ['consulter','ajouter','modifier','supprimer','telecharger'];
+        $allowed_actions = array_merge($common_actions, $retro_actions);
+
+        if ($is_admin || $is_gestionnaire) {
+            return in_array($action, $allowed_actions, true);
         }
         return false;
     }

@@ -46,6 +46,11 @@ class Digital_model extends CI_Model
         return $this->db->get_where('digital_documents',['uuid'=>(string)$uuid])->row_array();
     }
 
+    public function get_document_by_storage_path($storage_path)
+    {
+        return $this->db->get_where('digital_documents', ['storage_path' => $storage_path, 'deleted_at' => null])->row_array();
+    }
+
     public function search_documents($q='', $service='', $confidential=false)
     {
         $this->db->where('deleted_at IS NULL')->where('status','active');

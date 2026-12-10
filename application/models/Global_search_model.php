@@ -68,7 +68,7 @@ class Global_search_model extends CI_Model
         if(!empty($filters['document_type']))$this->db->where('nature_document',$filters['document_type']);
         if(!empty($filters['date_start']))$this->db->where('date_creation >=',$filters['date_start']);
         if(!empty($filters['date_end']))$this->db->where('date_creation <=',$filters['date_end']);
-        if(!$this->applies_service($structures,$role_name)&&!empty($structures)){
+        if(!in_array($role_name,['admin','super_admin','gestionnaire'],true) && !empty($structures)){
             $this->db->group_start();foreach($structures as $structure)$this->db->or_where('structure_dam',$structure);$this->db->group_end();
         }
         $rows=$this->db->limit(500)->get()->result_array();

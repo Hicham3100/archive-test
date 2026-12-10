@@ -143,7 +143,7 @@ class Documents extends MY_Controller {
         ]);
     }
 
-    /** Valide un document et le déplace vers les archives finales */
+    /** Valide un document et le déplace vers les archives finales (TRANSACTION ATOMIQUE) */
     public function validate_document() {
         $this->_check_login();
         if (!$this->_can_validate()) { echo json_encode(['status' => false]); return; }
@@ -186,8 +186,19 @@ class Documents extends MY_Controller {
             'created_by'        => $this->session->userdata('username'),
             'created_at'        => date('Y-m-d H:i:s'),
         ];
-        $this->Archive_model->insert_archive($data);
-        $this->Archive_model->delete_document($document_id);
+
+        // === TRANSACTION ATOMIQUE ===
+        $this->db->trans_start();
+        $insert_ok = $this->Archive_model->insert_archive($data);
+        $delete_ok = $this->Archive_model->delete_document($document_id);
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === FALSE || !$insert_ok || !$delete_ok) {
+            // Rollback automatique : le document reste en pré-archive
+            echo json_encode(['status' => false, 'message' => 'Erreur lors de la validation. Veuillez réessayer.']);
+            return;
+        }
+
         $this->Archive_model->log_activity($this->session->userdata('username'), 'Validation archive', 'Document ID ' . $document_id . ' archivé boîte ' . $numero_boite);
         echo json_encode(['status' => true, 'message' => 'Document archivé avec succès.']);
     }
@@ -243,6 +254,7 @@ class Documents extends MY_Controller {
     /**
      * Génère un token sécurisé et redirige vers la visionneuse PDF.
      * SEC-03 : Token random_bytes(32) à usage unique stocké en session.
+     * IDOR-FIX : Vérification des droits d'accès selon la structure de l'utilisateur.
      */
     public function view_pdf_protected() {
         $this->_check_login();
@@ -264,6 +276,38 @@ class Documents extends MY_Controller {
             }
         }
         if (!$is_valid || !preg_match('/\.pdf$/i', $file) || !file_exists($file_path)) show_404();
+
+        // === VÉRIFICATION DES DROITS D'ACCÈS (CORRECTION IDOR) ===
+        // Admin (role=1) et Gestionnaire (grade='Gestionnaire') ont accès à tout
+        if (!$this->_is_admin() && !$this->_is_gestionnaire()) {
+            $user_structures = $this->_get_current_user_structures();
+            $access_granted = false;
+
+            // 1. Chercher dans tb_archives
+            $archive = $this->Archive_model->get_archive_by_file($file);
+            if ($archive && !empty($archive['structure_dam'])) {
+                $access_granted = in_array($archive['structure_dam'], $user_structures);
+            }
+            // 2. Chercher dans tb_documents (pré-archives)
+            elseif ($document = $this->Archive_model->get_document_by_file($file)) {
+                if (!empty($document['structure_dam'])) {
+                    $access_granted = in_array($document['structure_dam'], $user_structures);
+                }
+            }
+            // 3. Chercher dans digital_documents
+            else {
+                $this->load->model('Digital_model');
+                $digital = $this->Digital_model->get_document_by_storage_path($file);
+                if ($digital && !empty($digital['producer_service'])) {
+                    $access_granted = in_array($digital['producer_service'], $user_structures);
+                }
+            }
+
+            // Fichier orphelin (non trouvé dans aucune table) ou structure non autorisée -> 404
+            if (!$access_granted) {
+                show_404();
+            }
+        }
 
         $token = bin2hex(random_bytes(32)); // SEC-03
         $this->session->set_userdata('pdf_token_' . $token, $file_path);

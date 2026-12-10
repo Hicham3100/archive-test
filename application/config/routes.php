@@ -243,6 +243,22 @@ $route['disposal/restore']                 = 'disposal/restore';
 $route['disposal/request_definitive']      = 'disposal/request_definitive';
 $route['disposal/confirm_definitive']      = 'disposal/confirm_definitive';
 
+// MODULE R — Rétro-conversion (Stock antérieur)
+$route['retro']                            = 'retro/index';
+$route['retro/index']                      = 'retro/index';
+$route['retro/create_box']                 = 'retro/create_box';
+$route['retro/open_box/(:num)']            = 'retro/open_box/$1';
+$route['retro/upload_doc']                 = 'retro/upload_doc';
+$route['retro/update_doc']                 = 'retro/update_doc';
+$route['retro/delete_doc']                 = 'retro/delete_doc';
+$route['retro/close_scan/(:num)']          = 'retro/close_scan/$1';
+$route['retro/close_classement/(:num)']    = 'retro/close_classement/$1';
+$route['retro/validate_box/(:num)']        = 'retro/validate_box/$1';
+$route['retro/delete_box/(:num)']          = 'retro/delete_box/$1';
+$route['retro/get_natures']                = 'retro/get_natures';
+$route['retro/get_sous_natures']           = 'retro/get_sous_natures';
+$route['retro/get_structures']             = 'retro/get_structures';
+
 // MODULE K — Prêts et consultations physiques
 $route['loans']                         = 'loans/index';
 $route['loans/index']                   = 'loans/index';
