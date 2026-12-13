@@ -197,20 +197,20 @@ class Archive_model extends CI_Model {
 
     // ========== AUTOCOMPLÉTIONS ==========
     public function get_emetteurs() {
-        $this->db->select('DISTINCT emetteur');
+        $this->db->distinct(); $this->db->select('emetteur');
         return array_column($this->db->get('tb_documents')->result_array(), 'emetteur');
     }
     public function get_destinataires() {
-        $this->db->select('DISTINCT destinataire');
+        $this->db->distinct(); $this->db->select('destinataire');
         return array_column($this->db->get('tb_documents')->result_array(), 'destinataire');
     }
     public function get_sous_natures() {
-        $this->db->select('DISTINCT sous_nature');
+        $this->db->distinct(); $this->db->select('sous_nature');
         $this->db->where('sous_nature IS NOT NULL');
         return array_column($this->db->get('tb_documents')->result_array(), 'sous_nature');
     }
     public function get_numeroboite() {
-        $this->db->select('DISTINCT numero_boite');
+        $this->db->distinct(); $this->db->select('numero_boite');
         return array_column($this->db->get('tb_archives')->result_array(), 'numero_boite');
     }
 

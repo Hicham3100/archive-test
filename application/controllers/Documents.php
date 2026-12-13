@@ -383,28 +383,28 @@ class Documents extends MY_Controller {
     public function get_numeroboite() {
         $this->_check_login();
         $q = $this->input->get('q', TRUE);
-        $this->db->select('DISTINCT numero_boite')->like('numero_boite', $q)->from('tb_archives')->limit(10);
+        $this->db->distinct()->select('numero_boite')->like('numero_boite', $q)->from('tb_archives')->limit(10);
         echo json_encode(array_column($this->db->get()->result_array(), 'numero_boite'));
     }
 
     public function get_emetteurs() {
         $this->_check_login();
         $q = $this->input->get('q', TRUE);
-        $this->db->select('DISTINCT emetteur')->like('emetteur', $q)->from('tb_documents')->limit(10);
+        $this->db->distinct()->select('emetteur')->like('emetteur', $q)->from('tb_documents')->limit(10);
         echo json_encode(array_column($this->db->get()->result_array(), 'emetteur'));
     }
 
     public function get_destinataires() {
         $this->_check_login();
         $q = $this->input->get('q', TRUE);
-        $this->db->select('DISTINCT destinataire')->like('destinataire', $q)->from('tb_documents')->limit(10);
+        $this->db->distinct()->select('destinataire')->like('destinataire', $q)->from('tb_documents')->limit(10);
         echo json_encode(array_column($this->db->get()->result_array(), 'destinataire'));
     }
 
     public function get_sous_natures() {
         $this->_check_login();
         $q = $this->input->get('q', TRUE);
-        $this->db->select('DISTINCT sous_nature')->like('sous_nature', $q)->from('tb_documents')->limit(10);
+        $this->db->distinct()->select('sous_nature')->like('sous_nature', $q)->from('tb_documents')->limit(10);
         echo json_encode(array_column($this->db->get()->result_array(), 'sous_nature'));
     }
 

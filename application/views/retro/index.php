@@ -44,22 +44,22 @@
                 <?php else: ?>
                     <?php foreach ($boxes as $box): ?>
                         <tr>
-                            <td><strong><?= esc($box->temp_code) ?></strong></td>
-                            <td><?= esc($box->estimated_fonds ?? '-') ?></td>
-                            <td><?= esc($box->estimated_period ?? '-') ?></td>
+                            <td><strong><?= html_escape($box->temp_code) ?></strong></td>
+                            <td><?= html_escape($box->estimated_fonds ?? '-') ?></td>
+                            <td><?= html_escape($box->estimated_period ?? '-') ?></td>
                             <td><?= status_badge($box->status) ?></td>
                             <td><span class="badge bg-secondary"><?= $box->stats['total'] ?></span></td>
                             <td><span class="badge bg-info"><?= $box->stats['with_file'] ?></span></td>
                             <td><span class="badge bg-success"><?= $box->stats['linked'] ?></span></td>
                             <td><?= date('d/m/Y H:i', strtotime($box->created_at)) ?></td>
-                            <td><?= esc($box->scanned_by ?? '-') ?></td>
+                            <td><?= html_escape($box->scanned_by ?? '-') ?></td>
                             <td>
                                 <div class="btn-group btn-group-sm">
                                     <a href="<?= site_url('retro/open_box/' . $box->id) ?>" class="btn btn-outline-primary" title="Ouvrir">
                                         <i class="bi bi-box"></i>
                                     </a>
                                     <?php if (in_array($box->status, ['en_attente', 'en_cours'])): ?>
-                                        <button class="btn btn-outline-danger" onclick="deleteBox(<?= $box->id ?>, '<?= esc($box->temp_code) ?>')" title="Supprimer">
+                                        <button class="btn btn-outline-danger" onclick="deleteBox(<?= $box->id ?>, '<?= html_escape($box->temp_code) ?>')" title="Supprimer">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     <?php endif; ?>

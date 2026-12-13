@@ -48,6 +48,7 @@ class Auth extends MY_Controller {
         }
 
         $user = $this->Archive_model->login($username);
+
         if (!$user || !password_verify($password, $user->password)) {
             $this->cache->save($cache_key, $attempts + 1, 900);
             $this->Archive_model->log_login($username, 'failed');
@@ -68,8 +69,7 @@ class Auth extends MY_Controller {
             ]);
         }
 
-        // Succès — rotation de la session puis réinitialiser le compteur
-        session_regenerate_id(true);
+        // Succès — session mise à jour via CI et compteur réinitialisé
         $this->cache->delete($cache_key);
         $this->Archive_model->log_login($username, 'success');
         $this->session->set_userdata([
@@ -81,6 +81,29 @@ class Auth extends MY_Controller {
             'lname'     => $user->lname,
             'fname'     => $user->fname,
         ]);
+        // Rotation de session PHP-native pour sécurité (ne pas retirer)
+        session_regenerate_id(true);
+        // Forcer l'envoi du cookie de session avec le nouvel ID
+        // La session est déjà démarrée, donc on envoie le cookie manuellement
+        // Utiliser les variables de configuration par défaut de CI
+        $cookie_name = 'ci_session_archive_test';
+        $cookie_path = '/';
+        $cookie_domain = '';
+        $cookie_secure = false;
+        $cookie_samesite = 'Lax';
+        $cookie_lifetime = 7200;
+        $expires = time() + $cookie_lifetime;
+        $header = 'Set-Cookie: ' . $cookie_name . '=' . session_id();
+        $header .= '; Expires=' . gmdate('D, d-M-Y H:i:s T', $expires) . '; Max-Age=' . $cookie_lifetime;
+        $header .= '; Path=' . $cookie_path;
+        if ($cookie_domain !== '') {
+            $header .= '; Domain=' . $cookie_domain;
+        }
+        if ($cookie_secure) {
+            $header .= '; Secure';
+        }
+        $header .= '; HttpOnly; SameSite=' . $cookie_samesite;
+        header($header);
 
         redirect('documents/index');
     }

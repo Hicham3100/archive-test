@@ -271,32 +271,23 @@ class MY_Controller extends CI_Controller {
             return true;
         }
 
-<<<<<<< HEAD
-        // Compatibilité temporaire pendant la migration : anciens rôles uniquement.
-        $role = (int) $this->session->userdata('role');
-        $grade = $this->session->userdata('grade');
-        $is_admin = ($role === 1);
-        $is_gestionnaire = !$is_admin && in_array($grade, ['Gestionnaire', 'Directeur']);
-
-        $retro_actions = ['creer','scanner','classer','valider'];
-        $common_actions = ['consulter','ajouter','modifier','supprimer','telecharger'];
-        $allowed_actions = array_merge($common_actions, $retro_actions);
-
-        if ($is_admin || $is_gestionnaire) {
-            return in_array($action, $allowed_actions, true);
-=======
+        // 2. Fallback legacy Admin (role=1)
         $role  = (int) $this->session->userdata('role');
         $grade = $this->session->userdata('grade');
 
-        // 2. Fallback legacy Admin (role=1)
         if ($role === 1) {
-            return in_array($action, ['consulter','ajouter','modifier','supprimer','telecharger'], true);
->>>>>>> 71373487676c980b51911e329c7158f4dcd7b804
+            $retro_actions = ['creer','scanner','classer','valider'];
+            $common_actions = ['consulter','ajouter','modifier','supprimer','telecharger'];
+            $allowed_actions = array_merge($common_actions, $retro_actions);
+            return in_array($action, $allowed_actions, true);
         }
 
         // 3. Fallback legacy Gestionnaire (role=2, grade=Gestionnaire/Directeur)
         if ($role === 2 && in_array($grade, ['Gestionnaire', 'Directeur'], true)) {
-            return in_array($action, ['consulter', 'ajouter', 'modifier', 'telecharger'], true);
+            $retro_actions = ['creer','scanner','classer','valider'];
+            $common_actions = ['consulter','ajouter','modifier','telecharger'];
+            $allowed_actions = array_merge($common_actions, $retro_actions);
+            return in_array($action, $allowed_actions, true);
         }
 
         return false;

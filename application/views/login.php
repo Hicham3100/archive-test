@@ -29,7 +29,7 @@
                 <div class="error-message"><?= html_escape($error) ?></div>
             <?php endif; ?>
 
-            <form method="post" action="<?= site_url('archive/auth') ?>">
+            <form method="post" action="<?= site_url('auth/auth') ?>">
                 <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                 <div class="form-floating mb-3">
                     <input type="text" class="form-control" id="username" name="username"

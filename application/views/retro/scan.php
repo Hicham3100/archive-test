@@ -4,10 +4,10 @@
     <div class="card mb-2 shadow-sm">
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
             <div>
-                <h5 class="mb-0"><i class="bi bi-box-seam"></i> <?= esc($box->temp_code) ?></h5>
+                <h5 class="mb-0"><i class="bi bi-box-seam"></i> <?= html_escape($box->temp_code) ?></h5>
                 <small class="text-light">
-                    Fonds: <?= esc($box->estimated_fonds ?? 'Non défini') ?> | 
-                    Période: <?= esc($box->estimated_period ?? 'Non définie') ?> | 
+                    Fonds: <?= html_escape($box->estimated_fonds ?? 'Non défini') ?> |
+                    Période: <?= html_escape($box->estimated_period ?? 'Non définie') ?> |
                     Créée le: <?= date('d/m/Y H:i', strtotime($box->created_at)) ?>
                 </small>
             </div>
@@ -46,7 +46,7 @@
                 <a href="<?= site_url('retro') ?>" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left"></i> Liste
                 </a>
-                
+
                 <?php if ($box->status === 'en_attente' || $box->status === 'en_cours'): ?>
                     <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addDocModal">
                         <i class="bi bi-plus"></i> Scanner document
@@ -63,6 +63,9 @@
                     <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#addDocModal">
                         <i class="bi bi-plus"></i> Ajouter document
                     </button>
+                    <a href="<?= site_url('retro/classify/' . $box->id) ?>" class="btn btn-info ms-2">
+                        <i class="bi bi-tag"></i> Classer
+                    </a>
                     <form action="<?= site_url('retro/close_classement/' . $box->id) ?>" method="post" class="d-inline ms-2">
                         <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                         <button type="submit" class="btn btn-primary" onclick="return confirm('Fermer le classement ? Tous les documents doivent être complétés.')">
@@ -89,72 +92,6 @@
                     </form>
                 <?php endif; ?>
             </div>
-        </div>
-    </div>
-
-    <!-- Formulaire d'ajout/modification document (masqué, rempli par JS) -->
-    <div class="card mb-2 shadow-sm d-none" id="docFormCard">
-        <div class="card-header bg-light">
-            <h6 class="mb-0" id="docFormTitle"><i class="bi bi-file-earmark-plus"></i> Nouveau document</h6>
-        </div>
-        <div class="card-body">
-            <form id="docForm" enctype="multipart/form-data">
-                <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
-                <input type="hidden" name="box_id" id="form_box_id" value="<?= $box->id ?>">
-                <input type="hidden" name="doc_id" id="form_doc_id" value="">
-                
-                <div class="row g-2">
-                    <div class="col-md-4">
-                        <label class="form-label small">Titre *</label>
-                        <input type="text" name="title" id="form_title" class="form-control form-control-sm" required>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small">Type doc.</label>
-                        <input type="text" name="doc_type" id="form_doc_type" class="form-control form-control-sm" list="docTypes">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small">Nature</label>
-                        <input type="text" name="nature_document" id="form_nature" class="form-control form-control-sm" list="natures">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small">Sous-nature</label>
-                        <input type="text" name="sous_nature" id="form_sous_nature" class="form-control form-control-sm" list="sousNatures">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small">Date doc.</label>
-                        <input type="date" name="doc_date" id="form_doc_date" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 mt-1">
-                    <div class="col-md-3">
-                        <label class="form-label small">Structure DAM</label>
-                        <input type="text" name="structure_dam" id="form_structure_dam" class="form-control form-control-sm" list="structures">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small">Structure externe</label>
-                        <input type="text" name="structure_externe" id="form_structure_externe" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small">Émetteur</label>
-                        <input type="text" name="sender" id="form_sender" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small">Destinataire</label>
-                        <input type="text" name="recipient" id="form_recipient" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 mt-1">
-                    <div class="col-md-4">
-                        <label class="form-label small">Fichier (PDF/Image)</label>
-                        <input type="file" name="file" id="form_file" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.tiff">
-                        <div id="currentFile" class="form-text"></div>
-                    </div>
-                    <div class="col-md-8 d-flex align-items-end">
-                        <button type="submit" class="btn btn-sm btn-success me-2" id="btnSaveDoc"><i class="bi bi-save"></i> Enregistrer</button>
-                        <button type="button" class="btn btn-sm btn-secondary" onclick="hideDocForm()"><i class="bi bi-x"></i> Annuler</button>
-                    </div>
-                </div>
-            </form>
         </div>
     </div>
 
@@ -186,17 +123,17 @@
                             <?php foreach ($documents as $i => $doc): ?>
                                 <tr data-doc-id="<?= $doc->id ?>">
                                     <td><?= $i + 1 ?></td>
-                                    <td><?= esc($doc->title) ?></td>
-                                    <td><span class="badge bg-secondary"><?= esc($doc->doc_type ?? '-') ?></span></td>
+                                    <td><?= html_escape($doc->title) ?></td>
+                                    <td><span class="badge bg-secondary"><?= html_escape($doc->doc_type ?? '-') ?></span></td>
                                     <td>
-                                        <small><?= esc($doc->nature_document ?? '-') ?>
-                                        <?php if ($doc->sous_nature): ?> / <?= esc($doc->sous_nature) ?><?php endif; ?></small>
+                                        <small><?= html_escape($doc->nature_document ?? '-') ?>
+                                        <?php if ($doc->sous_nature): ?> / <?= html_escape($doc->sous_nature) ?><?php endif; ?></small>
                                     </td>
-                                    <td><span class="badge bg-info"><?= esc($doc->structure_dam ?? '-') ?></span></td>
+                                    <td><span class="badge bg-info"><?= html_escape($doc->structure_dam ?? '-') ?></span></td>
                                     <td><?= $doc->doc_date ? date('d/m/Y', strtotime($doc->doc_date)) : '-' ?></td>
                                     <td>
-                                        <small><?= esc($doc->sender ?? '-') ?>
-                                        <?php if ($doc->recipient): ?> → <?= esc($doc->recipient) ?><?php endif; ?></small>
+                                        <small><?= html_escape($doc->sender ?? '-') ?>
+                                        <?php if ($doc->recipient): ?> → <?= html_escape($doc->recipient) ?><?php endif; ?></small>
                                     </td>
                                     <td>
                                         <?php if ($doc->file_path): ?>
@@ -244,8 +181,8 @@
                             <?php foreach ($audit as $log): ?>
                                 <tr>
                                     <td><?= date('d/m/Y H:i:s', strtotime($log->created_at)) ?></td>
-                                    <td><?= esc($log->user_id) ?></td>
-                                    <td><span class="badge bg-secondary"><?= esc($log->action) ?></span></td>
+                                    <td><?= html_escape($log->user_id) ?></td>
+                                    <td><span class="badge bg-secondary"><?= html_escape($log->action) ?></span></td>
                                     <td><?= $log->duration_seconds ? $log->duration_seconds . 's' : '-' ?></td>
                                 </tr>
                             <?php endforeach; ?>
@@ -275,33 +212,129 @@
 </datalist>
 <datalist id="structures">
     <?php foreach ($structures as $s): ?>
-        <option value="<?= esc($s) ?>">
+        <option value="<?= html_escape($s) ?>">
     <?php endforeach; ?>
 </datalist>
+
+<!-- Modal Scanner/Ajouter un document -->
+<div class="modal fade" id="addDocModal" tabindex="-1" aria-labelledby="addDocModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="addDocModalLabel">
+                    <i class="bi bi-file-earmark-plus"></i> <span id="modalTitle">Scanner / Ajouter un document</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <form id="docForm" enctype="multipart/form-data">
+                    <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+                    <input type="hidden" name="box_id" id="form_box_id" value="<?= $box->id ?>">
+                    <input type="hidden" name="doc_id" id="form_doc_id" value="">
+
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label small">Titre *</label>
+                            <input type="text" name="title" id="form_title" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Type doc.</label>
+                            <input type="text" name="doc_type" id="form_doc_type" class="form-control form-control-sm" list="docTypes">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Nature</label>
+                            <input type="text" name="nature_document" id="form_nature" class="form-control form-control-sm" list="natures">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Sous-nature</label>
+                            <input type="text" name="sous_nature" id="form_sous_nature" class="form-control form-control-sm" list="sousNatures">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Date doc.</label>
+                            <input type="date" name="doc_date" id="form_doc_date" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-md-3">
+                            <label class="form-label small">Structure DAM</label>
+                            <input type="text" name="structure_dam" id="form_structure_dam" class="form-control form-control-sm" list="structures">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Structure externe</label>
+                            <input type="text" name="structure_externe" id="form_structure_externe" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Émetteur</label>
+                            <input type="text" name="sender" id="form_sender" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Destinataire</label>
+                            <input type="text" name="recipient" id="form_recipient" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-md-4">
+                            <label class="form-label small">Fichier (PDF/Image)</label>
+                            <input type="file" name="file" id="form_file" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.tiff">
+                            <div id="currentFile" class="form-text"></div>
+                        </div>
+                        <div class="col-md-8 d-flex align-items-end">
+                            <button type="submit" class="btn btn-sm btn-success me-2" id="btnSaveDoc"><i class="bi bi-save"></i> Enregistrer</button>
+                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal"><i class="bi bi-x"></i> Annuler</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 </main>
 
 <script>
 // Variables globales
 let currentDocId = null;
 let editMode = false;
+let bsModal = null;
+
+// Initialiser le modal Bootstrap
+document.addEventListener('DOMContentLoaded', function() {
+    const modalEl = document.getElementById('addDocModal');
+    if (modalEl) {
+        bsModal = new bootstrap.Modal(modalEl);
+
+        // Réinitialiser le formulaire à la fermeture du modal
+        modalEl.addEventListener('hidden.bs.modal', function() {
+            resetForm();
+        });
+    }
+});
+
+function resetForm() {
+    editMode = false;
+    currentDocId = null;
+    document.getElementById('docForm').reset();
+    document.getElementById('form_doc_id').value = '';
+    document.getElementById('currentFile').textContent = '';
+    document.getElementById('modalTitle').textContent = 'Scanner / Ajouter un document';
+    document.getElementById('btnSaveDoc').innerHTML = '<i class="bi bi-save"></i> Enregistrer';
+}
 
 function showDocForm(doc = null) {
     editMode = !!doc;
     currentDocId = doc?.id || null;
-    
-    document.getElementById('docFormCard').classList.remove('d-none');
-    document.getElementById('docFormTitle').innerHTML = editMode 
-        ? '<i class="bi bi-pencil"></i> Modifier le document' 
-        : '<i class="bi bi-file-earmark-plus"></i> Nouveau document';
-    document.getElementById('btnSaveDoc').innerHTML = editMode 
-        ? '<i class="bi bi-save"></i> Mettre à jour' 
+
+    document.getElementById('modalTitle').textContent = editMode
+        ? 'Modifier le document'
+        : 'Scanner / Ajouter un document';
+    document.getElementById('btnSaveDoc').innerHTML = editMode
+        ? '<i class="bi bi-save"></i> Mettre à jour'
         : '<i class="bi bi-save"></i> Enregistrer';
-    
+
     // Reset form
     document.getElementById('docForm').reset();
     document.getElementById('form_doc_id').value = editMode ? doc.id : '';
     document.getElementById('currentFile').textContent = '';
-    
+
     if (editMode && doc) {
         document.getElementById('form_title').value = doc.title || '';
         document.getElementById('form_doc_type').value = doc.doc_type || '';
@@ -312,21 +345,17 @@ function showDocForm(doc = null) {
         document.getElementById('form_doc_date').value = doc.doc_date || '';
         document.getElementById('form_sender').value = doc.sender || '';
         document.getElementById('form_recipient').value = doc.recipient || '';
-        
+
         if (doc.file_path) {
-            document.getElementById('currentFile').innerHTML = 
+            document.getElementById('currentFile').innerHTML =
                 'Fichier actuel: <a href="<?= site_url('documents/view_pdf_protected?file=') ?>' + encodeURIComponent(doc.file_path) + '" target="_blank">' + doc.file_path.split('/').pop() + '</a>';
         }
     }
-    
-    // Scroll to form
-    document.getElementById('docFormCard').scrollIntoView({ behavior: 'smooth' });
-}
 
-function hideDocForm() {
-    document.getElementById('docFormCard').classList.add('d-none');
-    editMode = false;
-    currentDocId = null;
+    // Ouvrir le modal Bootstrap
+    if (bsModal) {
+        bsModal.show();
+    }
 }
 
 function editDoc(doc) {
@@ -335,11 +364,11 @@ function editDoc(doc) {
 
 async function deleteDoc(docId) {
     if (!confirm('Supprimer ce document ?')) return;
-    
+
     const formData = new FormData();
     formData.append('<?= $this->security->get_csrf_token_name() ?>', '<?= $this->security->get_csrf_hash() ?>');
     formData.append('doc_id', docId);
-    
+
     try {
         const response = await fetch('<?= site_url('retro/delete_doc') ?>', {
             method: 'POST',
@@ -359,26 +388,29 @@ async function deleteDoc(docId) {
 // Gestion du formulaire
 document.getElementById('docForm').addEventListener('submit', async function(e) {
     e.preventDefault();
-    
+
     const formData = new FormData(this);
-    const url = editMode 
-        ? '<?= site_url('retro/update_doc') ?>' 
+    const url = editMode
+        ? '<?= site_url('retro/update_doc') ?>'
         : '<?= site_url('retro/upload_doc') ?>';
-    
+
     const btn = document.getElementById('btnSaveDoc');
     const originalText = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> ...';
-    
+
     try {
         const response = await fetch(url, {
             method: 'POST',
             body: formData
         });
         const result = await response.json();
-        
+
         if (result.status) {
-            hideDocForm();
+            // Fermer le modal Bootstrap
+            if (bsModal) {
+                bsModal.hide();
+            }
             location.reload();
         } else {
             alert(result.message);
@@ -391,18 +423,10 @@ document.getElementById('docForm').addEventListener('submit', async function(e) 
     }
 });
 
-// Ouvrir le modal d'ajout
-const addDocModal = document.getElementById('addDocModal');
-if (addDocModal) {
-    addDocModal.addEventListener('shown.bs.modal', function() {
-        hideDocForm();
-    });
-}
-
-// Raccourci clavier : Échap pour fermer le formulaire
+// Raccourci clavier : Échap pour fermer le modal
 document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && !document.getElementById('docFormCard').classList.contains('d-none')) {
-        hideDocForm();
+    if (e.key === 'Escape' && bsModal && document.getElementById('addDocModal').classList.contains('show')) {
+        bsModal.hide();
     }
 });
 </script>

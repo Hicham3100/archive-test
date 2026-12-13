@@ -1,37 +1,20 @@
-.DS_Store
-
-# SEC-04 — Fichiers d'environnement (credentials sensibles)
+backups/
+*.bak
+*.bak2
+*.bak3
+*.audit-backup*
+application_backup*/
+backup_corrections/
 .env
-# .env.example est versionné intentionnellement (sans vraies valeurs)
-
-
+ck.txt
+doc.html
+menu.html
+rbac.html
+retro.html
+*.patch
+tb_authentification_backup_*.sql
 application/cache/*
-!application/cache/index.html
-
 application/logs/*
+vendor/
+!application/cache/index.html
 !application/logs/index.html
-
-!application/*/.htaccess
-
-composer.lock
-tests/mocks/database/ci_test.sqlite
-
-user_guide_src/build/*
-user_guide_src/cilexer/build/*
-user_guide_src/cilexer/dist/*
-user_guide_src/cilexer/pycilexer.egg-info/*
-/vendor/
-
-# IDE Files
-#-------------------------
-/nbproject/
-.idea/*
-
-## Sublime Text cache files
-*.tmlanguage.cache
-*.tmPreferences.cache
-*.stTheme.cache
-*.sublime-workspace
-*.sublime-project
-/tests/tests/
-/tests/results/

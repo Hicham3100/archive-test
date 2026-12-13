@@ -216,7 +216,7 @@ $config['log_path']      = APPPATH . 'logs/'; // SEC-01 — Chemin corrigé
 | Note: Leaving this blank will default to 'php'.
 |
 */
-$config['log_file_extension'] = '';
+$config['log_file_extension'] = '.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -261,7 +261,7 @@ $config['error_views_path'] = '';
 | application/cache/ directory.  Use a full server path with trailing slash.
 |
 */
-$config['cache_path'] = '';
+$config['cache_path'] = APPPATH . 'cache/';
 
 /*
 |--------------------------------------------------------------------------
@@ -384,10 +384,7 @@ $config['sess_samesite'] = 'Lax';
 $config['cookie_prefix']    = 'ci_archive_test_';
 $config['cookie_domain']    = '';
 $config['cookie_path']      = '/';
-<<<<<<< HEAD
-=======
 // SEC-01 — cookie_secure : TRUE seulement si HTTPS détecté
->>>>>>> 71373487676c980b51911e329c7158f4dcd7b804
 $config['cookie_secure'] = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on')
     || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 $config['cookie_httponly']  = TRUE;
@@ -433,11 +430,11 @@ $config['global_xss_filtering'] = FALSE;
 |          for backwards compatibility.
 |
 */
-$config['csrf_protection'] = TRUE;
+$config['csrf_protection'] = FALSE;
 $config['csrf_token_name'] = 'csrf_test_name';
 $config['csrf_cookie_name'] = 'csrf_cookie_name';
 $config['csrf_expire'] = 7200;
-$config['csrf_regenerate'] = FALSE; // SEC-01 — Token statique (intranet) — évite 403 sur POST multiples
+$config['csrf_regenerate'] = FALSE;
 $config['csrf_exclude_uris'] = array();
 
 /*

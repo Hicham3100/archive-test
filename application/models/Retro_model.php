@@ -217,7 +217,7 @@ class Retro_model extends CI_Model {
 
     /**
      * Récupère les statistiques d'une boîte (compteurs)
-     * 
+     *
      * @param int $box_id
      * @return array
      */
@@ -235,5 +235,69 @@ class Retro_model extends CI_Model {
             'linked' => $linked,
             'pending' => $total - $with_file,
         ];
+    }
+
+    // =========================================================
+    // VALIDATION & MIGRATION
+    // =========================================================
+
+    /**
+     * Récupère les boîtes prêtes pour validation (statut 'classe')
+     *
+     * @return array
+     */
+    public function get_boxes_for_validation() {
+        $this->db->where('status', 'classe');
+        $this->db->order_by('finished_at', 'ASC');
+        return $this->db->get('retro_boxes')->result();
+    }
+
+    /**
+     * Compte les documents non classés d'une boîte
+     *
+     * @param int $box_id
+     * @return int
+     */
+    public function count_unclassified_docs($box_id) {
+        return $this->db->where('retro_box_id', (int)$box_id)
+            ->where('(classification_node_id IS NULL OR classification_node_id = 0)', NULL, FALSE)
+            ->count_all_results('retro_documents');
+    }
+
+    /**
+     * Génère un numéro de boîte définitif séquentiel : DEF-RETRO-YYYY-NNN
+     *
+     * @return string
+     */
+    public function generate_final_box_number() {
+        $year = date('Y');
+        $prefix = "DEF-RETRO-$year-";
+
+        // Trouver le dernier numéro utilisé pour cette année
+        $this->db->select_max('final_box_number');
+        $this->db->like('final_box_number', $prefix, 'after');
+        $result = $this->db->get('retro_boxes')->row();
+
+        if ($result && $result->final_box_number) {
+            // Extraire le numéro séquentiel
+            $last_num = (int) substr($result->final_box_number, strlen($prefix));
+            $next_num = $last_num + 1;
+        } else {
+            $next_num = 1;
+        }
+
+        return $prefix . str_pad($next_num, 3, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Récupère les boîtes par statut
+     *
+     * @param string $status
+     * @return array
+     */
+    public function get_boxes_by_status($status) {
+        $this->db->where('status', $status);
+        $this->db->order_by('finished_at', 'DESC');
+        return $this->db->get('retro_boxes')->result();
     }
 }

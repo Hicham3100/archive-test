@@ -15,6 +15,12 @@ class Retro extends MY_Controller {
         $this->load->model('Archive_model');
         $this->load->helper(['url', 'menu', 'form']);
         $this->load->library('form_validation');
+
+        $role = (int) $this->session->userdata('role');
+        $grade = $this->session->userdata('grade');
+        $username = $this->session->userdata('username');
+        $structures = $username ? $this->Archive_model->get_user_structures($username) : [];
+        $this->data['menus'] = build_navigation_menus($role, $grade, in_array('SRH', $structures, true));
     }
 
     // =========================================================
@@ -295,8 +301,150 @@ class Retro extends MY_Controller {
         redirect('retro/open_box/' . $id);
     }
 
+    // =========================================================
+    // CLASSEMENT VIRTUEL
+    // =========================================================
+
+    /**
+     * Interface de classement (documents à gauche, arborescence à droite)
+     */
+    public function classify($id) {
+        $this->_check_login();
+        $this->_require_permission('retro', 'classer');
+
+        $box = $this->Retro_model->get_box((int)$id);
+        if (!$box) {
+            show_404();
+        }
+
+        // Vérifier que le scan est terminé
+        if (!in_array($box->status, ['scanne', 'classe', 'valide'])) {
+            $this->session->set_flashdata('error', 'Le scan doit être terminé avant de classer.');
+            redirect('retro/open_box/' . $id);
+        }
+
+        $documents = $this->Retro_model->get_documents_by_box((int)$id);
+
+        // Récupérer l'arborescence du fonds RETRO (id=1)
+        $this->load->model('Classification_model');
+        $classification_tree = $this->Classification_model->get_tree(1);
+
+        $data = array_merge($this->data, [
+            'user'       => $this->session->userdata(),
+            'box'        => $box,
+            'documents'  => $documents,
+            'tree'       => $classification_tree,
+        ]);
+        $this->load->view('header', $data);
+        $this->load->view('retro/classify', $data);
+        $this->load->view('footer');
+    }
+
+    /**
+     * Assigner un nœud de classification à un document (AJAX)
+     */
+    public function assign_classif() {
+        $this->_check_login();
+        $this->_require_permission('retro', 'classer');
+
+        if ($this->input->method() !== 'post') {
+            echo json_encode(['status' => false, 'message' => 'Méthode non autorisée']);
+            return;
+        }
+
+        $doc_id = (int)$this->input->post('doc_id');
+        $node_id = (int)$this->input->post('node_id');
+
+        $doc = $this->Retro_model->get_document($doc_id);
+        if (!$doc) {
+            echo json_encode(['status' => false, 'message' => 'Document introuvable']);
+            return;
+        }
+
+        // Vérifier que le nœud existe
+        $this->load->model('Classification_model');
+        $node = $this->Classification_model->get_node($node_id);
+        if (!$node) {
+            echo json_encode(['status' => false, 'message' => 'Nœud de classification introuvable']);
+            return;
+        }
+
+        // Mettre à jour le document
+        if ($this->Retro_model->update_document($doc_id, ['classification_node_id' => $node_id])) {
+            $this->Retro_model->log_audit([
+                'retro_box_id' => $doc->retro_box_id,
+                'user_id'      => $this->session->userdata('user_id'),
+                'action'       => 'classement_document',
+                'details'      => "Document {$doc_id} classé dans le nœud {$node['cote']} - {$node['libelle']}",
+            ]);
+            echo json_encode(['status' => true, 'message' => 'Document classé', 'node_cote' => $node['cote'], 'node_libelle' => $node['libelle']]);
+        } else {
+            echo json_encode(['status' => false, 'message' => 'Erreur lors du classement']);
+        }
+    }
+
+    /**
+     * Fermer le classement (passer en statut 'classe')
+     */
+    public function close_classement($id) {
+        $this->_check_login();
+        $this->_require_permission('retro', 'classer');
+        if ($this->input->method() !== 'post') {
+            show_error('Méthode non autorisée', 405);
+        }
+
+        $box = $this->Retro_model->get_box((int)$id);
+        if (!$box) {
+            $this->session->set_flashdata('error', 'Boîte introuvable');
+            redirect('retro');
+        }
+
+        // Vérifier que tous les documents sont classés
+        $documents = $this->Retro_model->get_documents_by_box((int)$id);
+        $unclassified = array_filter($documents, function($d) { return empty($d->classification_node_id); });
+
+        if (!empty($unclassified)) {
+            $this->session->set_flashdata('error', 'Tous les documents doivent être classés avant de fermer le classement.');
+            redirect('retro/classify/' . $id);
+        }
+
+        $this->Retro_model->update_box_status((int)$id, 'classe');
+        $this->Retro_model->log_audit([
+            'retro_box_id' => (int)$id,
+            'user_id'      => $this->session->userdata('user_id'),
+            'action'       => 'fermeture_classement',
+        ]);
+        $this->session->set_flashdata('success', 'Classement terminé. La boîte est prête pour validation.');
+        redirect('retro/open_box/' . $id);
+    }
+
+    /**
+     * Liste des boîtes prêtes pour validation (statut 'classe')
+     */
+    public function validate_list() {
+        $this->_check_login();
+        $this->_require_permission('retro', 'valider');
+
+        $boxes = $this->Retro_model->get_boxes_for_validation();
+
+        // Ajouter les stats à chaque boîte
+        foreach ($boxes as $box) {
+            $box->stats = $this->Retro_model->get_box_stats($box->id);
+            $box->unclassified_count = $this->Retro_model->count_unclassified_docs($box->id);
+        }
+
+        $data = array_merge($this->data, [
+            'user'  => $this->session->userdata(),
+            'boxes' => $boxes,
+        ]);
+        $this->load->view('header', $data);
+        $this->load->view('retro/validate_list', $data);
+        $this->load->view('footer');
+    }
+
     /**
      * Valide la boîte (chef) → migration vers archives finales
+     * Génère un numéro de boîte définitif au format DEF-RETRO-YYYY-NNN
      */
     public function validate_box($id) {
         $this->_check_login();
@@ -316,6 +464,16 @@ class Retro extends MY_Controller {
             redirect('retro/open_box/' . $id);
         }
 
+        // Vérifier que TOUS les documents sont classés (ont classification_node_id)
+        $unclassified_count = $this->Retro_model->count_unclassified_docs((int)$id);
+        if ($unclassified_count > 0) {
+            $this->session->set_flashdata('error', "Impossible de valider : $unclassified_count document(s) ne sont pas encore classés.");
+            redirect('retro/open_box/' . $id);
+        }
+
+        // Générer le numéro de boîte définitif séquentiel : DEF-RETRO-YYYY-NNN
+        $final_box_number = $this->Retro_model->generate_final_box_number();
+
         // Migration transactionnelle vers tb_archives
         $documents = $this->Retro_model->get_documents_by_box((int)$id);
         $migrated = 0;
@@ -323,11 +481,8 @@ class Retro extends MY_Controller {
 
         $this->db->trans_start();
         foreach ($documents as $doc) {
-            // Générer un numéro de boîte final
-            $final_box = 'RETRO-' . str_pad($box->id, 5, '0', STR_PAD_LEFT);
-
             $archive_data = [
-                'numero_boite'      => $final_box,
+                'numero_boite'      => $final_box_number,
                 'emetteur'          => $doc->sender,
                 'destinataire'      => $doc->recipient,
                 'nature_document'   => $doc->nature_document,
@@ -354,14 +509,18 @@ class Retro extends MY_Controller {
         $this->db->trans_complete();
 
         if ($this->db->trans_status() && empty($errors)) {
-            $this->Retro_model->update_box_status((int)$id, 'valide', ['validated_by' => $this->session->userdata('username')]);
+            // Mettre à jour la boîte avec le numéro définitif
+            $this->Retro_model->update_box_status((int)$id, 'valide', [
+                'validated_by' => $this->session->userdata('username'),
+                'final_box_number' => $final_box_number,
+            ]);
             $this->Retro_model->log_audit([
                 'retro_box_id' => (int)$id,
                 'user_id'      => $this->session->userdata('user_id'),
                 'action'       => 'validation_boite',
-                'details'      => "Migration de $migrated documents vers archives finales",
+                'details'      => "Migration de $migrated documents vers archives finales (Boîte définitive: $final_box_number)",
             ]);
-            $this->session->set_flashdata('success', "Boîte validée ! $migrated documents migrés vers les archives finales.");
+            $this->session->set_flashdata('success', "Boîte validée ! $migrated documents migrés vers les archives finales (Boîte: $final_box_number).");
         } else {
             $this->Retro_model->log_audit([
                 'retro_box_id' => (int)$id,
@@ -371,39 +530,7 @@ class Retro extends MY_Controller {
             ]);
             $this->session->set_flashdata('error', 'Erreur lors de la migration : ' . implode(', ', $errors));
         }
-        redirect('retro/open_box/' . $id);
-    }
-
-    /**
-     * Marque la boîte comme "classée" (fin du classement virtuel)
-     */
-    public function close_classement($id) {
-        $this->_check_login();
-        $this->_require_permission('retro', 'classer');
-        if ($this->input->method() !== 'post') {
-            show_error('Méthode non autorisée', 405);
-        }
-
-        $box = $this->Retro_model->get_box((int)$id);
-        if (!$box) {
-            $this->session->set_flashdata('error', 'Boîte introuvable');
-            redirect('retro');
-        }
-
-        $stats = $this->Retro_model->get_box_stats((int)$id);
-        if ($stats['pending'] > 0) {
-            $this->session->set_flashdata('error', 'Tous les documents doivent avoir leurs métadonnées complètes');
-            redirect('retro/open_box/' . $id);
-        }
-
-        $this->Retro_model->update_box_status((int)$id, 'classe');
-        $this->Retro_model->log_audit([
-            'retro_box_id' => (int)$id,
-            'user_id'      => $this->session->userdata('user_id'),
-            'action'       => 'fermeture_classement',
-        ]);
-        $this->session->set_flashdata('success', 'Classement terminé. La boîte est prête pour validation.');
-        redirect('retro/open_box/' . $id);
+        redirect('retro/validate_list');
     }
 
     /**
@@ -441,14 +568,14 @@ class Retro extends MY_Controller {
     public function get_natures() {
         $this->_check_login();
         $q = $this->input->get('q', TRUE);
-        $this->db->select('DISTINCT nature_document')->like('nature_document', $q)->from('tb_documents')->limit(10);
+        $this->db->distinct()->select('nature_document')->like('nature_document', $q)->from('tb_documents')->limit(10);
         echo json_encode(array_column($this->db->get()->result_array(), 'nature_document'));
     }
 
     public function get_sous_natures() {
         $this->_check_login();
         $q = $this->input->get('q', TRUE);
-        $this->db->select('DISTINCT sous_nature')->like('sous_nature', $q)->from('tb_documents')->limit(10);
+        $this->db->distinct()->select('sous_nature')->like('sous_nature', $q)->from('tb_documents')->limit(10);
         echo json_encode(array_column($this->db->get()->result_array(), 'sous_nature'));
     }
 

@@ -47,7 +47,7 @@
                             <div class="col-md-4 col-sm-6">
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="permission_ids[]" value="<?= (int) $p['id'] ?>" <?= in_array((int) $p['id'], $selected, true) ? 'checked' : '' ?> id="p<?= (int) $p['id'] ?>_r<?= (int) $r['id'] ?>">
-                                    <label class="form-check-label" for="p<?= (int) $p['id'] ?>_r<?= (int) $r['id'] ?>"><?= html_escape($p['label']) ?></label>
+                                    <label class="form-check-label" for="p<?= (int) $p['id'] ?>_r<?= (int) $r['id'] ?>"><?= html_escape(!empty($p['description']) ? $p['description'] : ($p['module'].' / '.$p['action'])) ?></label>
                                 </div>
                             </div>
                         <?php endforeach; ?>
