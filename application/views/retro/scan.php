@@ -194,7 +194,7 @@
     </div>
 </div>
 
-<!-- Datalists pour autocomplétion -->
+<!-- Datalists pour autocomplétion (conservées pour compatibilité) -->
 <datalist id="docTypes">
     <?php foreach (['Lettre', 'Rapport', 'Procès-verbal', 'Note', 'Facture', 'Contrat', 'Décret', 'Arrêté', 'Circulaire', 'Autre'] as $t): ?>
         <option value="<?= $t ?>">
@@ -243,11 +243,25 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label small">Nature</label>
-                            <input type="text" name="nature_document" id="form_nature" class="form-control form-control-sm" list="natures">
+                            <select name="nature_document" id="form_nature" class="form-select form-select-sm">
+                                <option value="">-- Choisir --</option>
+                                <option value="Interne">Interne</option>
+                                <option value="Externe">Externe</option>
+                            </select>
                         </div>
                         <div class="col-md-2">
                             <label class="form-label small">Sous-nature</label>
-                            <input type="text" name="sous_nature" id="form_sous_nature" class="form-control form-control-sm" list="sousNatures">
+                            <select name="sous_nature" id="form_sous_nature" class="form-select form-select-sm" disabled>
+                                <option value="">-- Choisir --</option>
+                                <option value="D.A.M">D.A.M</option>
+                                <option value="D.I.D.A">D.I.D.A</option>
+                                <option value="D.S.P.P">D.S.P.P</option>
+                                <option value="D.R.I">D.R.I</option>
+                                <option value="D.S.I.R.S">D.S.I.R.S</option>
+                                <option value="D.G.S">D.G.S</option>
+                                <option value="D.O.T">D.O.T</option>
+                                <option value="D.E.G.P">D.E.G.P</option>
+                            </select>
                         </div>
                         <div class="col-md-2">
                             <label class="form-label small">Date doc.</label>
@@ -257,11 +271,17 @@
                     <div class="row g-2 mt-1">
                         <div class="col-md-3">
                             <label class="form-label small">Structure DAM</label>
-                            <input type="text" name="structure_dam" id="form_structure_dam" class="form-control form-control-sm" list="structures">
+                            <select name="structure_dam" id="form_structure_dam" class="form-select form-select-sm" disabled>
+                                <option value="">-- Choisir --</option>
+                                <option value="Direction">Direction</option>
+                                <option value="SRH">SRH</option>
+                                <option value="SFC">SFC</option>
+                                <option value="SMG">SMG</option>
+                            </select>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label small">Structure externe</label>
-                            <input type="text" name="structure_externe" id="form_structure_externe" class="form-control form-control-sm">
+                            <input type="text" name="structure_externe" id="form_structure_externe" class="form-control form-control-sm" disabled>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label small">Émetteur</label>
@@ -309,6 +329,32 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
+function updateNatureFields(keep) {
+    var nature = document.getElementById('form_nature').value;
+    var sous = document.getElementById('form_sous_nature');
+    var dam = document.getElementById('form_structure_dam');
+    var ext = document.getElementById('form_structure_externe');
+    sous.disabled = (nature !== 'Interne');
+    if (sous.disabled && !keep) sous.value = '';
+    ext.disabled = (nature !== 'Externe');
+    if (ext.disabled && !keep) ext.value = '';
+    var damOk = (nature === 'Interne' && sous.value === 'D.A.M');
+    dam.disabled = !damOk;
+    if (dam.disabled && !keep) dam.value = '';
+}
+
+function ensureOption(selectId, value) {
+    if (!value) return;
+    var select = document.getElementById(selectId);
+    var exists = Array.from(select.options).some(function(opt) { return opt.value === value; });
+    if (!exists) {
+        var opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = value + ' (existant)';
+        select.appendChild(opt);
+    }
+}
+
 function resetForm() {
     editMode = false;
     currentDocId = null;
@@ -317,6 +363,7 @@ function resetForm() {
     document.getElementById('currentFile').textContent = '';
     document.getElementById('modalTitle').textContent = 'Scanner / Ajouter un document';
     document.getElementById('btnSaveDoc').innerHTML = '<i class="bi bi-save"></i> Enregistrer';
+    updateNatureFields(false);
 }
 
 function showDocForm(doc = null) {
@@ -338,10 +385,17 @@ function showDocForm(doc = null) {
     if (editMode && doc) {
         document.getElementById('form_title').value = doc.title || '';
         document.getElementById('form_doc_type').value = doc.doc_type || '';
+
+        ensureOption('form_nature', doc.nature_document);
         document.getElementById('form_nature').value = doc.nature_document || '';
+        updateNatureFields(true);
+        ensureOption('form_sous_nature', doc.sous_nature);
         document.getElementById('form_sous_nature').value = doc.sous_nature || '';
+        updateNatureFields(true);
+        ensureOption('form_structure_dam', doc.structure_dam);
         document.getElementById('form_structure_dam').value = doc.structure_dam || '';
         document.getElementById('form_structure_externe').value = doc.structure_externe || '';
+
         document.getElementById('form_doc_date').value = doc.doc_date || '';
         document.getElementById('form_sender').value = doc.sender || '';
         document.getElementById('form_recipient').value = doc.recipient || '';
@@ -350,6 +404,9 @@ function showDocForm(doc = null) {
             document.getElementById('currentFile').innerHTML =
                 'Fichier actuel: <a href="<?= site_url('documents/view_pdf_protected?file=') ?>' + encodeURIComponent(doc.file_path) + '" target="_blank">' + doc.file_path.split('/').pop() + '</a>';
         }
+    } else {
+        // Mode ajout : état initial
+        updateNatureFields(false);
     }
 
     // Ouvrir le modal Bootstrap
@@ -384,6 +441,18 @@ async function deleteDoc(docId) {
         alert('Erreur: ' + e.message);
     }
 }
+
+// Écouteurs pour mise à jour dynamique
+document.addEventListener('DOMContentLoaded', function() {
+    var formNature = document.getElementById('form_nature');
+    var formSousNature = document.getElementById('form_sous_nature');
+    if (formNature) {
+        formNature.addEventListener('change', function() { updateNatureFields(false); });
+    }
+    if (formSousNature) {
+        formSousNature.addEventListener('change', function() { updateNatureFields(false); });
+    }
+});
 
 // Gestion du formulaire
 document.getElementById('docForm').addEventListener('submit', async function(e) {
