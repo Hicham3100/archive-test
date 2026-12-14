@@ -41,7 +41,9 @@ class Global_search_model extends CI_Model
 
         $total=count($results);$offset=($page-1)*$per_page;$page_results=array_slice($results,$offset,$per_page);
 
-        $this->db->insert('search_history',['user_id'=>(int)$user_id,'term'=>$term!==''?$term:null,'filters_json'=>json_encode($filters,JSON_UNESCAPED_UNICODE),'sources_json'=>json_encode($sources,JSON_UNESCAPED_UNICODE),'result_count'=>$total,'execution_ms'=>(int)round((microtime(true)-$started)*1000),'ip_address'=>$this->input->ip_address()]);
+        if ($this->db->table_exists('search_history')) {
+            $this->db->insert('search_history',['user_id'=>(int)$user_id,'term'=>$term!==''?$term:null,'filters_json'=>json_encode($filters,JSON_UNESCAPED_UNICODE),'sources_json'=>json_encode($sources,JSON_UNESCAPED_UNICODE),'result_count'=>$total,'execution_ms'=>(int)round((microtime(true)-$started)*1000),'ip_address'=>$this->input->ip_address()]);
+        }
 
         return ['data'=>$page_results,'total'=>$total,'page'=>$page,'per_page'=>$per_page,'total_pages'=>(int)ceil($total/$per_page)];
     }
@@ -78,6 +80,7 @@ class Global_search_model extends CI_Model
 
     private function search_numeric($term,$filters,$structures,$role_name)
     {
+        if (!$this->db->table_exists('digital_documents')) { return []; }
         $this->db->from('digital_documents')->select('id,uuid,box_id,title,original_name,producer_service AS service,classification_node_id,mime_type AS document_type,confidential,created_at AS date,sha256')->where('deleted_at IS NULL')->where('status','active');
         if(!$this->can_confidential($role_name))$this->db->where('confidential',0);
         if($term!=='')$this->db->group_start()->like('title',$term)->or_like('original_name',$term)->or_like('uuid',$term)->or_like('sha256',$term)->group_end();
@@ -105,6 +108,7 @@ class Global_search_model extends CI_Model
 
     private function search_physical($term,$filters,$structures,$role_name)
     {
+        if (!$this->db->table_exists('archive_boxes')) { return []; }
         $this->db->from('archive_boxes ab')->select('ab.id,ab.cote,ab.title,ab.producer_service AS service,ab.document_type,ab.period_start,ab.period_end,ab.conservation_status,ab.created_at AS date,l.code AS location_code,l.label AS location_label,0 AS confidential')->join('physical_locations l','l.id=ab.location_id','left')->where('ab.deleted_at IS NULL')->where('ab.status','active');
         if(!empty($filters['cote']))$this->db->like('ab.cote',$filters['cote']);
         if(!empty($filters['title']))$this->db->like('ab.title',$filters['title']);
@@ -143,6 +147,7 @@ class Global_search_model extends CI_Model
 
     public function save_search($user_id,$name,$term,$filters,$sources,$sort,$direction)
     {
+        if (!$this->db->table_exists('saved_searches')) { return [false, 'Table introuvable']; }
         $name=trim((string)$name);if($name==='')return [false,'Nom obligatoire'];
         $exists=$this->db->get_where('saved_searches',['user_id'=>(int)$user_id,'name'=>$name,'deleted_at'=>null])->row_array();if($exists)return [false,'Recherche déjà enregistrée'];
         $this->db->insert('saved_searches',['user_id'=>(int)$user_id,'name'=>$name,'term'=>mb_substr(trim((string)$term),0,255,'UTF-8'),'filters_json'=>json_encode(is_array($filters)?$filters:[],JSON_UNESCAPED_UNICODE),'sources_json'=>json_encode(is_array($sources)?$sources:[],JSON_UNESCAPED_UNICODE),'sort_field'=>in_array($sort,['relevance','date','cote','title'],true)?$sort:'relevance','sort_direction'=>strtoupper($direction)==='ASC'?'ASC':'DESC']);
@@ -151,10 +156,13 @@ class Global_search_model extends CI_Model
 
     public function cleanup_history()
     {
+        if (!$this->db->table_exists('search_history')) { return 0; }
         $limit=date('Y-m-d H:i:s',strtotime('-90 days'));
         $count=$this->db->where('created_at <',$limit)->count_all_results('search_history');
         $this->db->where('created_at <',$limit)->delete('search_history');
-        $this->db->insert('search_cleanup_log',['cleaned_until'=>$limit,'deleted_count'=>(int)$count]);
+        if ($this->db->table_exists('search_cleanup_log')) {
+            $this->db->insert('search_cleanup_log',['cleaned_until'=>$limit,'deleted_count'=>(int)$count]);
+        }
         return $count;
     }
 }

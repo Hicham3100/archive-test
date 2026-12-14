@@ -37,7 +37,13 @@ class Search extends MY_Controller
         $structures=$this->Archive_model->get_user_structures($this->session->userdata('username'));
         $result=$this->Global_search_model->search((int)$this->session->userdata('user_id'),$role_name,$structures,$this->input->get_post('term',true),$filters,$sources,$this->input->get_post('sort',true)?:'relevance',$this->input->get_post('direction',true)?:'DESC',(int)$this->input->get_post('page')?:1,(int)$this->input->get_post('per_page')?:25);
 
-        $data=array_merge($this->data,['user'=>$this->session->userdata(),'result'=>$result,'term'=>$this->input->get_post('term',true),'filters'=>$filters,'sources'=>$sources,'sort'=>$this->input->get_post('sort',true)?:'relevance','direction'=>$this->input->get_post('direction',true)?:'DESC','saved'=>$this->db->where('user_id',(int)$this->session->userdata('user_id'))->where('deleted_at IS NULL')->get('saved_searches')->result_array(),'history'=>$this->db->where('user_id',(int)$this->session->userdata('user_id'))->order_by('created_at','DESC')->limit(50)->get('search_history')->result_array()]);
+        $saved = $this->db->table_exists('saved_searches')
+            ? $this->db->where('user_id',(int)$this->session->userdata('user_id'))->where('deleted_at IS NULL')->get('saved_searches')->result_array()
+            : [];
+        $history = $this->db->table_exists('search_history')
+            ? $this->db->where('user_id',(int)$this->session->userdata('user_id'))->order_by('created_at','DESC')->limit(50)->get('search_history')->result_array()
+            : [];
+        $data=array_merge($this->data,['user'=>$this->session->userdata(),'result'=>$result,'term'=>$this->input->get_post('term',true),'filters'=>$filters,'sources'=>$sources,'sort'=>$this->input->get_post('sort',true)?:'relevance','direction'=>$this->input->get_post('direction',true)?:'DESC','saved'=>$saved,'history'=>$history]);
         $this->load->view('header',$data);$this->load->view('global_search',$data);$this->load->view('footer');
     }
 
