@@ -165,4 +165,112 @@ class Global_search_model extends CI_Model
         }
         return $count;
     }
+
+    // =========================================================
+    // RECHERCHE SIMPLIFIÉE (archives + pré-archives)
+    // =========================================================
+    public function search_simple($role_name, $structures, $term, $filters, $source = 'archives')
+    {
+        $is_privileged = in_array($role_name, ['admin', 'super_admin', 'gestionnaire'], true);
+
+        // Utilisateur standard sans structure = aucun résultat
+        if (!$is_privileged && empty($structures)) {
+            return [];
+        }
+
+        $results = [];
+        $term = trim((string)$term);
+
+        // ----- Sources autorisées -----
+        $sources = [];
+        if ($source === 'archives' || $source === 'all') {
+            $sources[] = 'archives';
+        }
+        if (($source === 'prearchives' || $source === 'all') && $is_privileged) {
+            $sources[] = 'prearchives';
+        }
+
+        foreach ($sources as $src) {
+            $table = ($src === 'archives') ? 'tb_archives' : 'tb_documents';
+            $source_label = ($src === 'archives') ? 'Archive finale' : 'Pré-archive';
+
+            $this->db->from($table)
+                ->select("
+                    id,
+                    numero_boite,
+                    reference,
+                    type_document,
+                    nature_document,
+                    sous_nature,
+                    structure_dam,
+                    structure_externe,
+                    date_creation,
+                    fichier,
+                    emetteur,
+                    destinataire,
+                    '{$source_label}' AS source
+                ", false)
+                ->where('1=1');
+
+            // Terme de recherche
+            if ($term !== '') {
+                $this->db->group_start()
+                    ->like('numero_boite', $term)
+                    ->or_like('reference', $term)
+                    ->or_like('emetteur', $term)
+                    ->or_like('destinataire', $term)
+                    ->or_like('description', $term)
+                    ->group_end();
+            }
+
+            // Filtres
+            if (!empty($filters['date_start'])) {
+                $this->db->where('date_creation >=', $filters['date_start']);
+            }
+            if (!empty($filters['date_end'])) {
+                $this->db->where('date_creation <=', $filters['date_end']);
+            }
+            if (!empty($filters['type_document'])) {
+                $this->db->like('type_document', $filters['type_document']);
+            }
+            if (!empty($filters['nature_document'])) {
+                $this->db->where('nature_document', $filters['nature_document']);
+            }
+            if (!empty($filters['sous_nature'])) {
+                $this->db->where('sous_nature', $filters['sous_nature']);
+            }
+            if (!empty($filters['structure_dam'])) {
+                $this->db->where('structure_dam', $filters['structure_dam']);
+            }
+            if (!empty($filters['structure_externe'])) {
+                $this->db->like('structure_externe', $filters['structure_externe']);
+            }
+
+            // Restriction par structure pour utilisateurs non privilégiés
+            if (!$is_privileged && !empty($structures)) {
+                $this->db->group_start();
+                foreach ($structures as $structure) {
+                    $this->db->or_where('structure_dam', $structure);
+                }
+                $this->db->group_end();
+            }
+
+            $this->db->order_by('date_creation', 'DESC')->limit(200);
+            $rows = $this->db->get()->result_array();
+
+            foreach ($rows as &$row) {
+                $row['source'] = $source_label;
+            }
+            $results = array_merge($results, $rows);
+        }
+
+        // Tri global par date_creation DESC
+        usort($results, function($a, $b) {
+            $da = $a['date_creation'] ?? '';
+            $db = $b['date_creation'] ?? '';
+            return strcmp($db, $da);
+        });
+
+        return $results;
+    }
 }

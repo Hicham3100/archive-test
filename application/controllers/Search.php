@@ -25,17 +25,24 @@ class Search extends MY_Controller
     public function index()
     {
         $this->_check_login();
-        $sources=$this->input->get_post('sources')?$this->input->get_post('sources'):['archives','numerique','physique','classement'];
-        $filters=[
-            'cote'=>$this->input->get_post('cote',true),'title'=>$this->input->get_post('title',true),
-            'reference'=>$this->input->get_post('reference',true),'producer'=>$this->input->get_post('producer',true),
-            'service'=>$this->input->get_post('service',true),'document_type'=>$this->input->get_post('document_type',true),
-            'date_start'=>$this->input->get_post('date_start',true),'date_end'=>$this->input->get_post('date_end',true),
-            'location'=>$this->input->get_post('location',true),'statut_archivistique'=>$this->input->get_post('statut_archivistique',true)
+
+        // --- Paramètres GET pour la recherche simple ---
+        $term = $this->input->get('term', true);
+        $source = $this->input->get('source', true) ?: 'archives';
+        $filters = [
+            'date_start'       => $this->input->get('date_start', true),
+            'date_end'         => $this->input->get('date_end', true),
+            'type_document'    => $this->input->get('type_document', true),
+            'nature_document'  => $this->input->get('nature_document', true),
+            'sous_nature'      => $this->input->get('sous_nature', true),
+            'structure_dam'    => $this->input->get('structure_dam', true),
+            'structure_externe'=> $this->input->get('structure_externe', true),
         ];
-        $role_name=$this->role_name();
-        $structures=$this->Archive_model->get_user_structures($this->session->userdata('username'));
-        $result=$this->Global_search_model->search((int)$this->session->userdata('user_id'),$role_name,$structures,$this->input->get_post('term',true),$filters,$sources,$this->input->get_post('sort',true)?:'relevance',$this->input->get_post('direction',true)?:'DESC',(int)$this->input->get_post('page')?:1,(int)$this->input->get_post('per_page')?:25);
+
+        $role_name = $this->role_name();
+        $structures = $this->Archive_model->get_user_structures($this->session->userdata('username'));
+
+        $rows = $this->Global_search_model->search_simple($role_name, $structures, $term, $filters, $source);
 
         $saved = $this->db->table_exists('saved_searches')
             ? $this->db->where('user_id',(int)$this->session->userdata('user_id'))->where('deleted_at IS NULL')->get('saved_searches')->result_array()
@@ -43,8 +50,19 @@ class Search extends MY_Controller
         $history = $this->db->table_exists('search_history')
             ? $this->db->where('user_id',(int)$this->session->userdata('user_id'))->order_by('created_at','DESC')->limit(50)->get('search_history')->result_array()
             : [];
-        $data=array_merge($this->data,['user'=>$this->session->userdata(),'result'=>$result,'term'=>$this->input->get_post('term',true),'filters'=>$filters,'sources'=>$sources,'sort'=>$this->input->get_post('sort',true)?:'relevance','direction'=>$this->input->get_post('direction',true)?:'DESC','saved'=>$saved,'history'=>$history]);
-        $this->load->view('header',$data);$this->load->view('global_search',$data);$this->load->view('footer');
+
+        $data = array_merge($this->data, [
+            'user'      => $this->session->userdata(),
+            'rows'      => $rows,
+            'term'      => $term,
+            'source'    => $source,
+            'filters'   => $filters,
+            'saved'     => $saved,
+            'history'   => $history,
+        ]);
+        $this->load->view('header', $data);
+        $this->load->view('global_search', $data);
+        $this->load->view('footer');
     }
 
     public function save()
