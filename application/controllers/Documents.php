@@ -348,6 +348,22 @@ class Documents extends MY_Controller {
         $norm_real = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $real_path);
         $norm_dir  = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $allowed_dir);
         if ($real_path !== false && strpos($norm_real, $norm_dir) === 0 && file_exists($file_path)) {
+            // Journalisation consultation (ne bloque jamais l'ouverture)
+            if ($this->db->table_exists('consultation_log')) {
+                try {
+                    $this->db->insert('consultation_log', [
+                        'username'      => $this->session->userdata('username'),
+                        'document_type' => 'personnel',
+                        'document_id'   => 0,
+                        'fichier'       => $file,
+                        'ip_address'    => $this->input->ip_address(),
+                        'created_at'    => date('Y-m-d H:i:s'),
+                    ]);
+                } catch (Exception $e) {
+                    // silencieux : l'ouverture du PDF prime
+                }
+            }
+
             $mime_types = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'];
             $ext          = strtolower(pathinfo($file_path, PATHINFO_EXTENSION));
             $content_type = $mime_types[$ext] ?? 'application/octet-stream';

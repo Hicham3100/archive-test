@@ -200,6 +200,7 @@ class Personnel extends MY_Controller {
     /** Retourne les détails d'un dossier personnel en JSON */
     public function get_details($id) {
         $this->_check_login();
+        $this->_check_personnel_access();
         $p = $this->Archive_model->get_personnel_by_id($id);
         echo json_encode($p ? ['status' => 'success', 'data' => $p] : ['status' => 'error']);
     }
@@ -207,6 +208,7 @@ class Personnel extends MY_Controller {
     /** Recherche AJAX sur le personnel */
     public function search_ajax() {
         $this->_check_login();
+        $this->_check_personnel_access();
         $term    = $this->input->post('term', TRUE);
         $results = $this->Archive_model->search_personnel($term);
         echo json_encode($results);

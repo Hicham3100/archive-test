@@ -221,6 +221,22 @@ class Archive extends MY_Controller {
         $normalized_allowed_dir = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $allowed_dir);
 
         if ($real_path !== false && strpos($normalized_real_path, $normalized_allowed_dir) === 0 && file_exists($file_path)) {
+            // Journalisation consultation (ne bloque jamais l'ouverture)
+            if ($this->db->table_exists('consultation_log')) {
+                try {
+                    $this->db->insert('consultation_log', [
+                        'username'      => $this->session->userdata('username'),
+                        'document_type' => 'personnel',
+                        'document_id'   => 0,
+                        'fichier'       => $file,
+                        'ip_address'    => $this->input->ip_address(),
+                        'created_at'    => date('Y-m-d H:i:s'),
+                    ]);
+                } catch (Exception $e) {
+                    // silencieux : l'ouverture du PDF prime
+                }
+            }
+
             $mime_types = [
                 'pdf'  => 'application/pdf',
                 'jpg'  => 'image/jpeg',
@@ -874,7 +890,7 @@ class Archive extends MY_Controller {
         $id = $this->input->post('id', TRUE);
         $this->load->library('form_validation');
         $this->form_validation->set_rules('nom', 'Nom', 'required');
-        $this->form_validation->set_rules('prenom
+        $this->form_validation->set_rules('prenom', 'Prénom', 'required');
         $this->form_validation->set_rules('numero_boite', 'Numéro de boîte', 'required');
 
         if ($this->form_validation->run() == FALSE) {
