@@ -461,6 +461,9 @@ class Archive_model extends CI_Model {
         if (!empty($filters['annee_sortie'])) {
             $this->db->where('YEAR(date_sortie)', $filters['annee_sortie']);
         }
+        if (!empty($filters['structure_dam'])) {
+            $this->db->where('structure_dam', $filters['structure_dam']);
+        }
         return $this->db->order_by('nom', 'ASC')->get('', $limit, $offset)->result_array();
     }
     public function get_personnel_by_id($id) {
@@ -533,6 +536,9 @@ class Archive_model extends CI_Model {
         }
         if (!empty($filters['annee_sortie'])) {
             $this->db->where('YEAR(date_sortie)', $filters['annee_sortie']);
+        }
+        if (!empty($filters['structure_dam'])) {
+            $this->db->where('structure_dam', $filters['structure_dam']);
         }
         return $this->db->count_all_results();
     }

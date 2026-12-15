@@ -38,9 +38,11 @@ class Personnel extends MY_Controller {
         $search          = $this->input->get('search') ?: null;
         $motif_sortie    = $this->input->get('motif_sortie') ?: null;
         $annee_sortie    = $this->input->get('annee_sortie') ?: null;
+        $structure_dam   = $this->input->get('structure_dam') ?: null;
         $filters         = array_filter([
-            'motif_sortie' => $motif_sortie,
-            'annee_sortie' => $annee_sortie,
+            'motif_sortie'  => $motif_sortie,
+            'annee_sortie'  => $annee_sortie,
+            'structure_dam' => $structure_dam,
         ]);
 
         $config['base_url']      = site_url('personnel/index');
@@ -68,6 +70,10 @@ class Personnel extends MY_Controller {
             'search'          => $search,
             'motif_sortie'    => $motif_sortie,
             'annee_sortie'    => $annee_sortie,
+            'structure_dam'   => $structure_dam,
+            'structures'      => $this->Archive_model->get_user_structures($this->session->userdata('username')),
+            'structures_list' => $this->Archive_model->get_structures_list(),
+            'can_write'      => ($this->_is_admin() || $this->_is_gestionnaire()),
             'skip_archive_js' => true, // POST-05
         ]);
         $this->load->view('header', $data);
@@ -121,6 +127,7 @@ class Personnel extends MY_Controller {
             'nom'          => $this->input->post('nom', TRUE),
             'prenom'       => $this->input->post('prenom', TRUE),
             'numero_boite' => $this->input->post('numero_boite', TRUE),
+            'structure_dam' => $this->input->post('structure_dam', TRUE),
             'matricule'    => $this->input->post('matricule', TRUE) ?: null,
             'motif_sortie' => $this->input->post('motif_sortie', TRUE),
             'date_sortie'  => $this->input->post('date_sortie', TRUE),
@@ -172,6 +179,7 @@ class Personnel extends MY_Controller {
             'nom'          => $this->input->post('nom', TRUE),
             'prenom'       => $this->input->post('prenom', TRUE),
             'numero_boite' => $this->input->post('numero_boite', TRUE),
+            'structure_dam' => $this->input->post('structure_dam', TRUE),
             'matricule'    => $this->input->post('matricule', TRUE) ?: null,
             'motif_sortie' => $this->input->post('motif_sortie', TRUE),
             'date_sortie'  => $this->input->post('date_sortie', TRUE),
@@ -303,13 +311,21 @@ class Personnel extends MY_Controller {
     // ========== HELPERS PRIVÉS ==========
 
     /**
-     * Nettoie les 4 nouveaux champs optionnels du personnel sortant.
+     * Nettoie les nouveaux champs optionnels du personnel sortant.
+     * - structure_dam : chaîne non vide bornée à 50, sinon NULL
      * - matricule : chaîne non vide, sinon NULL
      * - motif_sortie : doit être dans [retraite, demission, autre], sinon NULL
      * - date_sortie : format Y-m-d valide, sinon NULL
      * - date_transmission : format Y-m-d valide, sinon NULL
      */
     protected function _sanitize_personnel_fields(array $data) {
+        // structure_dam : chaîne non vide bornée à 50, sinon NULL
+        if (isset($data['structure_dam'])) {
+            $structure = trim((string) $data['structure_dam']);
+            $structure = mb_substr($structure, 0, 50);
+            $data['structure_dam'] = ($structure !== '') ? $structure : null;
+        }
+
         // matricule : chaîne ou NULL
         if (isset($data['matricule'])) {
             $matricule = trim((string) $data['matricule']);

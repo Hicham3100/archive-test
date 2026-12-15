@@ -20,6 +20,16 @@
     <?php endif; ?>
 
     <!-- Recherche en mode GET (Server-side) + Filtres -->
+    <?php
+    $structures_user = is_array($structures ?? null) ? $structures : [];
+    $structures_all  = is_array($structures_list ?? null) ? $structures_list : [];
+    $selected_struct = $structure_dam ?? $this->input->get('structure_dam');
+    // admin/gestionnaire : liste complète ; sinon ses structures
+    $struct_options = $structures_user;
+    if (($can_write ?? false)) {
+        $struct_options = array_values(array_unique(array_merge($structures_user, $structures_all)));
+    }
+    ?>
     <div class="mb-2">
         <form method="get" action="<?= site_url('personnel/index') ?>" class="d-flex flex-wrap gap-1 align-items-center">
             <div class="input-group input-group-sm" style="max-width: 320px;">
@@ -32,16 +42,22 @@
                 <option value="demission" <?= (($motif_sortie ?? $this->input->get('motif_sortie')) === 'demission') ? 'selected' : '' ?>>Démission</option>
                 <option value="autre" <?= (($motif_sortie ?? $this->input->get('motif_sortie')) === 'autre') ? 'selected' : '' ?>>Autre</option>
             </select>
+            <select name="structure_dam" class="form-select form-select-sm" style="width: auto;" title="Structure">
+                <option value="">Toutes structures</option>
+                <?php foreach ($struct_options as $opt): ?>
+                <option value="<?= html_escape((string)$opt) ?>" <?= ($selected_struct !== '' && (string)$selected_struct === (string)$opt) ? 'selected' : '' ?>><?= html_escape((string)$opt) ?></option>
+                <?php endforeach; ?>
+            </select>
             <input type="number" name="annee_sortie" class="form-control form-control-sm" style="width: 90px;" placeholder="Année" min="1990" max="<?= date('Y')+5 ?>" value="<?= html_escape($annee_sortie ?? $this->input->get('annee_sortie')) ?>" title="Année de sortie">
             <button class="btn btn-outline-secondary btn-sm" type="submit">Filtrer</button>
-            <?php if ($search || ($motif_sortie) || ($annee_sortie)): ?>
+            <?php if ($search || ($motif_sortie) || ($annee_sortie) || ($structure_dam)): ?>
             <a href="<?= site_url('personnel/index') ?>" class="btn btn-outline-danger btn-sm"><i class="bi bi-x"></i> Effacer</a>
             <?php endif; ?>
         </form>
     </div>
 
     <!-- Formulaire bordereau (admin/gestionnaire seulement) -->
-    <?php if ($this->_is_admin() || $this->_is_gestionnaire()): ?>
+    <?php if (($can_write ?? false)): ?>
     <form method="post" action="<?= site_url('personnel/bordereau_creer') ?>" id="bordereauForm">
         <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
         <textarea name="observations" class="form-control form-control-sm mb-2" rows="2" maxlength="500" placeholder="Observations (optionnel, 500 caractères max)"></textarea>
@@ -146,6 +162,17 @@
                         </div>
                         <div class="col-md-4 mb-2"><label class="form-label small">Date de sortie</label><input type="date" name="date_sortie" id="date_sortie" class="form-control form-control-sm"></div>
                         <div class="col-md-4 mb-2"><label class="form-label small">Date de transmission</label><input type="date" name="date_transmission" id="date_transmission" class="form-control form-control-sm"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label small">Structure</label>
+                            <select name="structure_dam" id="structure_dam" class="form-select form-select-sm">
+                                <option value="">— Non précisée —</option>
+                                <?php foreach (($struct_options ?? []) as $sOpt): ?>
+                                <option value="<?= html_escape((string)$sOpt) ?>"><?= html_escape((string)$sOpt) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                     </div>
                     <div class="mb-2"><label class="form-label small">Fichiers (PDF, images)</label><input type="file" name="fichiers[]" class="form-control form-control-sm" multiple></div>
                     <div id="currentFile" class="small text-muted"></div>
