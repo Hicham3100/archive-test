@@ -247,7 +247,7 @@ class Archive_model extends CI_Model {
         // Compteurs globaux
         $stats['total_documents'] = $this->db->count_all('tb_documents');
         $stats['total_archives']  = $this->db->count_all('tb_archives');
-        $stats['total_personnel'] = $this->db->count_all('tb_personnel_sortant');
+        $stats['total_personnel'] = $this->db->table_exists('tb_personnel_sortant') ? $this->db->count_all('tb_personnel_sortant') : 0;
         $stats['total_users']     = $this->db->count_all('tb_authentification');
 
         // Activité par utilisateur sur la période
@@ -322,20 +322,20 @@ class Archive_model extends CI_Model {
 
     public function get_module_n_stats($date_debut = null, $date_fin = null) {
         $stats = [];
-        $stats['fonds'] = $this->db->where('deleted_at IS NULL')->count_all_results('fonds');
-        $stats['dossiers'] = $this->db->count_all('tb_personnel_sortant');
-        $stats['documents_numeriques'] = $this->db->where('deleted_at IS NULL')->where('status','active')->count_all_results('digital_documents');
-        $stats['boites_physiques'] = $this->db->where('deleted_at IS NULL')->where('status','active')->count_all_results('archive_boxes');
-        $stats['versements'] = $this->db->count_all('deposit_registers');
-        $stats['prets_en_cours'] = $this->db->where_in('status',['valide','sorti','en_retard'])->count_all_results('loans');
-        $stats['prets_en_retard'] = $this->db->where('status','en_retard')->count_all_results('loans');
-        $stats['versements_attente'] = $this->db->where_in('status',['brouillon','soumis'])->count_all_results('deposit_registers');
-        $stats['demandes_acces_attente'] = $this->db->where('status','demande')->count_all_results('loans');
-        $stats['echues_30j'] = $this->db->where('lifecycle_status','eliminable')->where('suspended',0)->where('elimination_date >=',date('Y-m-d'))->where('elimination_date <=',date('Y-m-d',strtotime('+30 days')))->count_all_results('retention_items');
+        $stats['fonds'] = $this->db->table_exists('fonds') ? $this->db->where('deleted_at IS NULL')->count_all_results('fonds') : 0;
+        $stats['dossiers'] = $this->db->table_exists('tb_personnel_sortant') ? $this->db->count_all('tb_personnel_sortant') : 0;
+        $stats['documents_numeriques'] = $this->db->table_exists('digital_documents') ? $this->db->where('deleted_at IS NULL')->where('status','active')->count_all_results('digital_documents') : 0;
+        $stats['boites_physiques'] = $this->db->table_exists('archive_boxes') ? $this->db->where('deleted_at IS NULL')->where('status','active')->count_all_results('archive_boxes') : 0;
+        $stats['versements'] = $this->db->table_exists('deposit_registers') ? $this->db->count_all('deposit_registers') : 0;
+        $stats['prets_en_cours'] = $this->db->table_exists('loans') ? $this->db->where_in('status',['valide','sorti','en_retard'])->count_all_results('loans') : 0;
+        $stats['prets_en_retard'] = $this->db->table_exists('loans') ? $this->db->where('status','en_retard')->count_all_results('loans') : 0;
+        $stats['versements_attente'] = $this->db->table_exists('deposit_registers') ? $this->db->where_in('status',['brouillon','soumis'])->count_all_results('deposit_registers') : 0;
+        $stats['demandes_acces_attente'] = $this->db->table_exists('loans') ? $this->db->where('status','demande')->count_all_results('loans') : 0;
+        $stats['echues_30j'] = $this->db->table_exists('retention_items') ? $this->db->where('lifecycle_status','eliminable')->where('suspended',0)->where('elimination_date >=',date('Y-m-d'))->where('elimination_date <=',date('Y-m-d',strtotime('+30 days')))->count_all_results('retention_items') : 0;
 
-        $stats['fonds_par_service'] = $this->db->select('producer_service,COUNT(*) AS total')->from('archive_boxes')->where('deleted_at IS NULL')->group_by('producer_service')->get()->result_array();
-        $stats['documents_par_annee'] = $this->db->select("YEAR(created_at) AS annee,COUNT(*) AS total")->from('digital_documents')->where('deleted_at IS NULL')->group_by('YEAR(created_at)')->order_by('annee','DESC')->get()->result_array();
-        $stats['archives_par_annee'] = $this->db->select("YEAR(created_at) AS annee,COUNT(*) AS total")->from('tb_archives')->group_by('YEAR(created_at)')->order_by('annee','DESC')->get()->result_array();
+        $stats['fonds_par_service'] = $this->db->table_exists('archive_boxes') ? $this->db->select('producer_service,COUNT(*) AS total')->from('archive_boxes')->where('deleted_at IS NULL')->group_by('producer_service')->get()->result_array() : [];
+        $stats['documents_par_annee'] = $this->db->table_exists('digital_documents') ? $this->db->select("YEAR(created_at) AS annee,COUNT(*) AS total")->from('digital_documents')->where('deleted_at IS NULL')->group_by('YEAR(created_at)')->order_by('annee','DESC')->get()->result_array() : [];
+        $stats['archives_par_annee'] = $this->db->table_exists('tb_archives') ? $this->db->select("YEAR(created_at) AS annee,COUNT(*) AS total")->from('tb_archives')->group_by('YEAR(created_at)')->order_by('annee','DESC')->get()->result_array() : [];
 
         $volume=0;foreach(['C:\archive-ged-private','C:\xampp\htdocs\archive-test\uploads','C:\xampp\htdocs\archive-test\assets\archives','C:\GED-Sauvegardes'] as $dir){if(is_dir($dir)){foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir,FilesystemIterator::SKIP_DOTS)) as $file){if($file->isFile())$volume+=(int)$file->getSize();}}}
         $stats['volume_stockage']= $volume;
@@ -422,6 +422,7 @@ class Archive_model extends CI_Model {
 
     // ========== PERSONNEL SORTANT ==========
     public function get_personnel($search = null) {
+        if (!$this->db->table_exists('tb_personnel_sortant')) { return []; }
         $this->db->from('tb_personnel_sortant');
         if (!empty($search)) {
             $this->db->group_start()
@@ -432,9 +433,11 @@ class Archive_model extends CI_Model {
         return $this->db->order_by('nom', 'ASC')->get()->result_array();
     }
     public function get_personnel_paginated($limit, $offset) {
+        if (!$this->db->table_exists('tb_personnel_sortant')) { return []; }
         return $this->db->order_by('nom', 'ASC')->get('tb_personnel_sortant', $limit, $offset)->result_array();
     }
     public function get_personnel_paginated_search($limit, $offset, $search) {
+        if (!$this->db->table_exists('tb_personnel_sortant')) { return []; }
         $this->db->from('tb_personnel_sortant');
         $this->db->group_start()
             ->like('nom', $search)
@@ -443,18 +446,23 @@ class Archive_model extends CI_Model {
         return $this->db->order_by('nom', 'ASC')->get('', $limit, $offset)->result_array();
     }
     public function get_personnel_by_id($id) {
+        if (!$this->db->table_exists('tb_personnel_sortant')) { return null; }
         return $this->db->get_where('tb_personnel_sortant', ['id' => $id])->row_array();
     }
     public function get_personnel_by_file($file_path) {
+        if (!$this->db->table_exists('tb_personnel_sortant')) { return null; }
         return $this->db->get_where('tb_personnel_sortant', ['fichiers LIKE' => '%"' . $this->db->escape_like_str($file_path) . '"%'])->row_array();
     }
     public function insert_personnel($data) {
+        if (!$this->db->table_exists('tb_personnel_sortant')) { return false; }
         return $this->db->insert('tb_personnel_sortant', $data);
     }
     public function update_personnel($id, $data) {
+        if (!$this->db->table_exists('tb_personnel_sortant')) { return false; }
         return $this->db->where('id', $id)->update('tb_personnel_sortant', $data);
     }
     public function delete_personnel($id) {
+        if (!$this->db->table_exists('tb_personnel_sortant')) { return false; }
         $row = $this->get_personnel_by_id($id);
         if ($row && !empty($row['fichiers'])) {
             $files = json_decode($row['fichiers'], true);
@@ -480,6 +488,7 @@ class Archive_model extends CI_Model {
      * @return int
      */
     public function count_personnel() {
+        if (!$this->db->table_exists('tb_personnel_sortant')) { return 0; }
         return $this->db->count_all('tb_personnel_sortant');
     }
 
@@ -490,6 +499,7 @@ class Archive_model extends CI_Model {
      * @return int
      */
     public function count_personnel_search($search) {
+        if (!$this->db->table_exists('tb_personnel_sortant')) { return 0; }
         $this->db->from('tb_personnel_sortant');
         $this->db->group_start()
             ->like('nom', $search)

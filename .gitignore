@@ -18,3 +18,7 @@ application/logs/*
 vendor/
 !application/cache/index.html
 !application/logs/index.html
+
+p.html
+dash.html
+search.html

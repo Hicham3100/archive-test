@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 $config['modules_actifs'] = [
@@ -10,5 +10,5 @@ $config['modules_actifs'] = [
     'deposits'  => false,
     'metadata'  => false,
     'backups'   => false,
-    'personnel' => false,
+    'personnel' => true,
 ];
