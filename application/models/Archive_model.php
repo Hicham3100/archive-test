@@ -618,7 +618,7 @@ class Archive_model extends CI_Model {
         if (!$this->db->table_exists('tb_personnel_sortant')) return [];
 
         $items = $this->db->select('bi.bordereau_id, bi.personnel_id, ps.nom, ps.prenom, ps.matricule,
-                                    ps.motif_sortie, ps.date_sortie, ps.numero_boite, ps.fichiers')
+                                    ps.motif_sortie, ps.date_sortie, ps.date_transmission, ps.numero_boite, ps.fichiers')
             ->from('personnel_bordereau_items bi')
             ->join('tb_personnel_sortant ps', 'bi.personnel_id = ps.id')
             ->where('bi.bordereau_id', (int)$bordereau_id)

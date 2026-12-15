@@ -1,6 +1,12 @@
 <?php
 $motif_labels = ['retraite' => 'Retraite', 'demission' => 'Démission', 'autre' => 'Autre'];
 
+$fmt_date = function ($d) {
+    if (empty($d)) return '-';
+    $ts = strtotime((string)$d);
+    return $ts ? date('d/m/Y', $ts) : '-';
+};
+
 $observations = htmlspecialchars($observations ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8');
 $observations = trim($observations);
 
@@ -29,8 +35,10 @@ try {
         th, td { border: 1px solid #333; padding: 6px; text-align: left; font-size: 10px; }
         th { background: #444; color: white; }
         .signatures { width: 100%; margin-top: 40px; }
-        .signatures td { width: 50%; border: none; padding: 0; vertical-align: top; }
-        .signatures p { border-top: 1px solid #333; padding-top: 30px; margin: 10px 0 5px; }
+        .signatures td { width: 50%; border: none; padding: 0 20px; vertical-align: top; }
+        .sign-label { font-weight: bold; margin: 0 0 5px; }
+        .sign-box { height: 60px; border: 1px solid #333; margin: 0 0 10px; }
+        .sign-line { margin: 3px 0; }
         .qr-wrapper { text-align: center; margin-top: 20px; }
     </style>
 </head>
@@ -55,7 +63,7 @@ try {
         <thead>
             <tr>
                 <th>N°</th><th>Nom</th><th>Prénom</th><th>Matricule</th>
-                <th>Motif</th><th>Date sortie</th><th>N° boîte</th><th>Nb fichiers</th>
+                <th>Motif</th><th>Date sortie</th><th>Date transmission</th><th>N° boîte</th><th>Nb fichiers</th>
             </tr>
         </thead>
         <tbody>
@@ -66,7 +74,8 @@ try {
                 <td><?= htmlspecialchars($item['prenom'] ?? '') ?></td>
                 <td><?= htmlspecialchars($item['matricule'] ?? '') ?></td>
                 <td><?= htmlspecialchars($motif_labels[$item['motif_sortie'] ?? ''] ?? ($item['motif_sortie'] ?? '')) ?></td>
-                <td><?= htmlspecialchars($item['date_sortie'] ?? '') ?></td>
+                <td><?= htmlspecialchars($fmt_date($item['date_sortie'] ?? null)) ?></td>
+                <td><?= htmlspecialchars($fmt_date($item['date_transmission'] ?? null)) ?></td>
                 <td><?= htmlspecialchars($item['numero_boite'] ?? '') ?></td>
                 <td><?= (int)($item['fichiers_count'] ?? 0) ?></td>
             </tr>
@@ -86,14 +95,16 @@ try {
     <table class="signatures">
         <tr>
             <td>
-                <p>Remis par :</p>
-                <p>Nom : _______________________</p>
-                <p>Date : _______________________</p>
+                <p class="sign-label">Remis par :</p>
+                <div class="sign-box"></div>
+                <p class="sign-line">Nom :</p>
+                <p class="sign-line">Date :</p>
             </td>
             <td>
-                <p>Reçu par :</p>
-                <p>Nom : _______________________</p>
-                <p>Date : _______________________</p>
+                <p class="sign-label">Reçu par :</p>
+                <div class="sign-box"></div>
+                <p class="sign-line">Nom :</p>
+                <p class="sign-line">Date :</p>
             </td>
         </tr>
     </table>
