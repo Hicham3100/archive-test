@@ -235,6 +235,71 @@ class Personnel extends MY_Controller {
         echo json_encode($results);
     }
 
+    // ========== BORDEREAUX ==========
+
+    /**
+     * Crée un nouveau bordereau de transmission avec les documents sélectionnés.
+     */
+    public function bordereau_creer() {
+        $this->_check_login();
+        $this->_check_personnel_access();
+        $this->_require_write_access();
+
+        if ($this->input->method() !== 'post') show_error('Méthode non autorisée', 405);
+
+        $ids = $this->input->post('personnel_ids', TRUE);
+        $observations = $this->input->post('observations', TRUE);
+
+        $ids = array_filter(array_map('intval', (array)$ids));
+
+        $bordereau_id = $this->Archive_model->create_bordereau($ids, $observations);
+
+        if ($bordereau_id) {
+            $this->session->set_flashdata('success', 'Bordereau créé avec succès.');
+            redirect('personnel/bordereau_pdf/' . $bordereau_id);
+        } else {
+            $this->session->set_flashdata('error', 'Erreur lors de la création du bordereau.');
+            redirect('personnel/index');
+        }
+    }
+
+    /**
+     * Génère et affiche le PDF du bordereau de transmission.
+     */
+    public function bordereau_pdf($id) {
+        $this->_check_login();
+        $this->_check_personnel_access();
+
+        $bordereau = $this->Archive_model->get_bordereau($id);
+        $items = $this->Archive_model->get_bordereau_items($id);
+
+        if (!$bordereau) show_404();
+
+        // Journalisation consultation (ne bloque jamais le PDF)
+        if ($this->db->table_exists('consultation_log')) {
+            try {
+                $this->db->insert('consultation_log', [
+                    'username' => $this->session->userdata('username'),
+                    'document_type' => 'bordereau',
+                    'document_id' => (int)$id,
+                    'fichier' => $bordereau['reference'],
+                    'ip_address' => $this->input->ip_address(),
+                ]);
+            } catch (Exception $e) {}
+        }
+
+        $data = [
+            'bordereau' => $bordereau,
+            'items' => $items,
+            'observations' => $bordereau['observations'] ?? '',
+            'total' => count($items)
+        ];
+
+        $this->load->library('pdf_report');
+        $this->pdf_report->generate('pdf/bordereau_transmission', $data,
+            'bordereau_' . $bordereau['reference'] . '.pdf');
+    }
+
     // ========== HELPERS PRIVÉS ==========
 
     /**

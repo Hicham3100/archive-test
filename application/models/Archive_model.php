@@ -537,6 +537,102 @@ class Archive_model extends CI_Model {
         return $this->db->count_all_results();
     }
 
+    // ========== BORDEREAUX PERSONNEL ==========
+
+    /**
+     * Crée un nouveau bordereau de transmission avec les documents sélectionnés.
+     *
+     * @param array $ids_personnel Liste d'IDs de tb_personnel_sortant (1-200 max)
+     * @param string $observations Observations max 500 caractères
+     * @return int|false ID du bordereau créé, ou false sur erreur
+     */
+    public function create_bordereau($ids_personnel = [], $observations = '') {
+        if (!$this->db->table_exists('personnel_bordereaux')) return false;
+        if (!$this->db->table_exists('tb_personnel_sortant')) return false;
+
+        $ids = array_filter(array_map('intval', (array)$ids_personnel));
+        if (empty($ids) || count($ids) > 200) return false;
+
+        $count = $this->db->where_in('id', $ids)->count_all_results('tb_personnel_sortant');
+        if ($count !== count($ids)) return false;
+
+        $this->db->trans_start();
+
+        $insert = $this->db->insert('personnel_bordereaux', [
+            'created_by' => $this->session->userdata('username'),
+            'observations' => substr($observations, 0, 500),
+            'created_at' => date('Y-m-d H:i:s')
+        ]);
+
+        $bordereau_id = $this->db->insert_id();
+
+        if (!$bordereau_id) {
+            $this->db->trans_rollback();
+            return false;
+        }
+
+        $reference = 'BT-' . date('Y') . '-' . str_pad($bordereau_id, 5, '0', STR_PAD_LEFT);
+        $this->db->where('id', $bordereau_id)->update('personnel_bordereaux', [
+            'reference'  => $reference,
+            'nb_dossiers' => count($ids)
+        ]);
+
+        foreach ($ids as $perso_id) {
+            $this->db->insert('personnel_bordereau_items', [
+                'bordereau_id' => $bordereau_id,
+                'personnel_id' => $perso_id
+            ]);
+        }
+
+        $this->db->trans_complete();
+
+        return $this->db->trans_status() ? $bordereau_id : false;
+    }
+
+    /**
+     * Récupère un bordereau par son ID.
+     *
+     * @param int $id
+     * @return array|null
+     */
+    public function get_bordereau($id) {
+        if (!$this->db->table_exists('personnel_bordereaux')) return null;
+        return $this->db->get_where('personnel_bordereaux', ['id' => (int)$id])->row_array();
+    }
+
+    /**
+     * Récupère les items d'un bordereau avec jointure sur tb_personnel_sortant
+     * et calcul du nombre de fichiers en PHP.
+     *
+     * @param int $bordereau_id
+     * @return array
+     */
+    public function get_bordereau_items($bordereau_id) {
+        if (!$this->db->table_exists('personnel_bordereau_items')) return [];
+        if (!$this->db->table_exists('tb_personnel_sortant')) return [];
+
+        $items = $this->db->select('bi.bordereau_id, bi.personnel_id, ps.nom, ps.prenom, ps.matricule,
+                                    ps.motif_sortie, ps.date_sortie, ps.numero_boite, ps.fichiers')
+            ->from('personnel_bordereau_items bi')
+            ->join('tb_personnel_sortant ps', 'bi.personnel_id = ps.id')
+            ->where('bi.bordereau_id', (int)$bordereau_id)
+            ->order_by('bi.bordereau_id', 'ASC')
+            ->get()
+            ->result_array();
+
+        // Calculer le nombre de fichiers en PHP (json_decode)
+        foreach ($items as &$item) {
+            if (!empty($item['fichiers'])) {
+                $decoded = json_decode($item['fichiers'], true);
+                $item['fichiers_count'] = is_array($decoded) ? count($decoded) : 0;
+            } else {
+                $item['fichiers_count'] = 0;
+            }
+        }
+
+        return $items;
+    }
+
     /**
      * Retourne la liste des structures DAM disponibles
      * Utilisée pour les listes déroulantes (formulaires)

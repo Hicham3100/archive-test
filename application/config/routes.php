@@ -171,6 +171,8 @@ $route['personnel/supprimer/(:num)']        = 'personnel/supprimer/$1';
 $route['personnel/modifier']                = 'personnel/modifier';
 $route['personnel/get_details/(:num)']      = 'personnel/get_details/$1';
 $route['personnel/search_ajax']             = 'personnel/search_ajax';
+$route['personnel/bordereau_creer']          = 'personnel/bordereau_creer';
+$route['personnel/bordereau_pdf/(:num)']     = 'personnel/bordereau_pdf/$1';
 
 // Aliases de compatibilité
 $route['archive/personnel']                 = 'personnel/index';

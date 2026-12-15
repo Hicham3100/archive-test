@@ -105,4 +105,23 @@
         });
     };
 
+    // Sélection multiple pour bordereau
+    window.selectAllRows = function () {
+        const checkboxes = document.querySelectorAll('.row-selectable input[type="checkbox"]');
+        const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+        checkboxes.forEach(cb => cb.checked = !allChecked);
+        const selectAll = document.getElementById('selectAllCheck');
+        if (selectAll) selectAll.checked = !allChecked;
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const selectAll = document.getElementById('selectAllCheck');
+        if (selectAll) {
+            selectAll.addEventListener('change', function () {
+                const checkboxes = document.querySelectorAll('.row-selectable input[type="checkbox"]');
+                checkboxes.forEach(cb => cb.checked = this.checked);
+            });
+        }
+    });
+
 })();

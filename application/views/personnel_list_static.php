@@ -40,9 +40,22 @@
         </form>
     </div>
 
+    <!-- Formulaire bordereau (admin/gestionnaire seulement) -->
+    <?php if ($this->_is_admin() || $this->_is_gestionnaire()): ?>
+    <form method="post" action="<?= site_url('personnel/bordereau_creer') ?>" id="bordereauForm">
+        <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+        <textarea name="observations" class="form-control form-control-sm mb-2" rows="2" maxlength="500" placeholder="Observations (optionnel, 500 caractères max)"></textarea>
+        <div class="d-flex gap-2 mb-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAllRows()"><i class="bi bi-check-square"></i> Tout cocher</button>
+            <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Générer le bordereau pour les documents sélectionnés ?')"><i class="bi bi-file-earmark-arrow-down"></i> Générer le bordereau</button>
+        </div>
+    </form>
+    <?php endif; ?>
+
     <div class="table-responsive">
         <table class="table table-sm table-striped table-bordered">
             <thead class="table-dark"><tr>
+                <th style="width: 30px;"><input type="checkbox" id="selectAllCheck" class="form-check-input"></th>
                 <th>Nom</th><th>Prénom</th><th>N° boîte</th>
                 <th>Matricule</th><th>Motif</th><th>Date sortie</th><th>Date transmission</th>
                 <th>Fichiers</th><th>Actions</th>
@@ -58,7 +71,8 @@
                 ?>
                 <?php if(!empty($personnel)): ?>
                     <?php foreach($personnel as $p): ?>
-                        <tr>
+                        <tr class="row-selectable">
+                            <td><input type="checkbox" name="personnel_ids[]" value="<?= (int)$p['id'] ?>" form="bordereauForm" class="form-check-input"></td>
                             <td><?= html_escape($p['nom']) ?></td>
                             <td><?= html_escape($p['prenom']) ?></td>
                             <td><?= html_escape($p['numero_boite']) ?></td>
@@ -92,7 +106,7 @@
                         </tr>
                     <?php endforeach; ?>
                 <?php else: ?>
-                    <tr><td colspan="9" class="text-center">Aucun dossier</td></tr>
+                    <tr><td colspan="10" class="text-center">Aucun dossier</td></tr>
                 <?php endif; ?>
             </tbody>
         </table>
