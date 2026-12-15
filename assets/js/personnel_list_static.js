@@ -24,7 +24,17 @@
         const idInput = document.getElementById('personnel_id');
         if (idInput) idInput.value = '';
 
-        ['nom', 'prenom', 'numero_boite'].forEach(function (id) {
+        ['nom', 'prenom', 'numero_boite', 'matricule'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+
+        ['motif_sortie'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+
+        ['date_sortie', 'date_transmission'].forEach(function (id) {
             const el = document.getElementById(id);
             if (el) el.value = '';
         });
@@ -53,6 +63,18 @@
 
                 const numeroBoite = document.getElementById('numero_boite');
                 if (numeroBoite) numeroBoite.value = p.numero_boite || '';
+
+                const matricule = document.getElementById('matricule');
+                if (matricule) matricule.value = p.matricule || '';
+
+                const motifSortie = document.getElementById('motif_sortie');
+                if (motifSortie) motifSortie.value = p.motif_sortie || '';
+
+                const dateSortie = document.getElementById('date_sortie');
+                if (dateSortie) dateSortie.value = p.date_sortie || '';
+
+                const dateTransmission = document.getElementById('date_transmission');
+                if (dateTransmission) dateTransmission.value = p.date_transmission || '';
 
                 let displayFiles = '';
                 if (p.fichiers) {

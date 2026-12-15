@@ -30,16 +30,22 @@ class Personnel extends MY_Controller {
 
     // ========== LISTE PAGINÉE ==========
 
-    /** Affiche la liste paginée du personnel sortant avec recherche optionnelle */
+    /** Affiche la liste paginée du personnel sortant avec recherche et filtres */
     public function index() {
         $this->_check_login();
         $this->_check_personnel_access(); // Admin, Directeur ou SRH uniquement
 
-        $search = $this->input->get('search') ?: null;
+        $search          = $this->input->get('search') ?: null;
+        $motif_sortie    = $this->input->get('motif_sortie') ?: null;
+        $annee_sortie    = $this->input->get('annee_sortie') ?: null;
+        $filters         = array_filter([
+            'motif_sortie' => $motif_sortie,
+            'annee_sortie' => $annee_sortie,
+        ]);
 
         $config['base_url']      = site_url('personnel/index');
-        $config['total_rows']    = $search
-            ? $this->Archive_model->count_personnel_search($search) // PERF-02
+        $config['total_rows']    = $search || $filters
+            ? $this->Archive_model->count_personnel_search($search, $filters)
             : $this->Archive_model->count_personnel();
         $config['per_page']      = 10;
         $config['uri_segment']   = 2;
@@ -48,15 +54,20 @@ class Personnel extends MY_Controller {
         $config['attributes']    = ['class' => 'page-link'];
         $config['cur_tag_open']  = '<li class="page-item active"><a class="page-link" href="#">';
         $config['cur_tag_close'] = '</a></li>';
+        // Conserver les filtres dans la pagination
+        $config['reuse_query_string'] = TRUE;
         $this->pagination->initialize($config);
 
         $page = (int) ($this->uri->segment(2) ?: 0);
         $data = array_merge($this->data, [
             'user'            => $this->session->userdata(),
-            'personnel'       => $search
-                ? $this->Archive_model->get_personnel_paginated_search($config['per_page'], $page, $search)
+            'personnel'       => $search || $filters
+                ? $this->Archive_model->get_personnel_paginated_search($config['per_page'], $page, $search, $filters)
                 : $this->Archive_model->get_personnel_paginated($config['per_page'], $page),
             'pagination'      => $this->pagination->create_links(),
+            'search'          => $search,
+            'motif_sortie'    => $motif_sortie,
+            'annee_sortie'    => $annee_sortie,
             'skip_archive_js' => true, // POST-05
         ]);
         $this->load->view('header', $data);
@@ -110,9 +121,14 @@ class Personnel extends MY_Controller {
             'nom'          => $this->input->post('nom', TRUE),
             'prenom'       => $this->input->post('prenom', TRUE),
             'numero_boite' => $this->input->post('numero_boite', TRUE),
+            'matricule'    => $this->input->post('matricule', TRUE) ?: null,
+            'motif_sortie' => $this->input->post('motif_sortie', TRUE),
+            'date_sortie'  => $this->input->post('date_sortie', TRUE),
+            'date_transmission' => $this->input->post('date_transmission', TRUE),
             'fichiers'     => !empty($uploaded_files) ? json_encode($uploaded_files) : null,
             'created_at'   => date('Y-m-d H:i:s'),
         ];
+        $data = $this->_sanitize_personnel_fields($data);
         if ($this->Archive_model->insert_personnel($data)) {
             $this->Archive_model->log_activity($this->session->userdata('username'), 'Ajout personnel', $data['nom'] . ' ' . $data['prenom']);
             $this->session->set_flashdata('success', 'Dossier ajouté avec ' . count($uploaded_files) . ' fichier(s).');
@@ -156,6 +172,10 @@ class Personnel extends MY_Controller {
             'nom'          => $this->input->post('nom', TRUE),
             'prenom'       => $this->input->post('prenom', TRUE),
             'numero_boite' => $this->input->post('numero_boite', TRUE),
+            'matricule'    => $this->input->post('matricule', TRUE) ?: null,
+            'motif_sortie' => $this->input->post('motif_sortie', TRUE),
+            'date_sortie'  => $this->input->post('date_sortie', TRUE),
+            'date_transmission' => $this->input->post('date_transmission', TRUE),
             'updated_at'   => date('Y-m-d H:i:s'),
         ];
 
@@ -190,6 +210,7 @@ class Personnel extends MY_Controller {
             $data['fichiers'] = json_encode($existing_files);
         }
 
+        $data = $this->_sanitize_personnel_fields($data);
         $this->Archive_model->update_personnel($id, $data);
         $this->session->set_flashdata('success', 'Fiche mise à jour.');
         redirect('personnel/index');
@@ -212,5 +233,51 @@ class Personnel extends MY_Controller {
         $term    = $this->input->post('term', TRUE);
         $results = $this->Archive_model->search_personnel($term);
         echo json_encode($results);
+    }
+
+    // ========== HELPERS PRIVÉS ==========
+
+    /**
+     * Nettoie les 4 nouveaux champs optionnels du personnel sortant.
+     * - matricule : chaîne non vide, sinon NULL
+     * - motif_sortie : doit être dans [retraite, demission, autre], sinon NULL
+     * - date_sortie : format Y-m-d valide, sinon NULL
+     * - date_transmission : format Y-m-d valide, sinon NULL
+     */
+    protected function _sanitize_personnel_fields(array $data) {
+        // matricule : chaîne ou NULL
+        if (isset($data['matricule'])) {
+            $matricule = trim((string) $data['matricule']);
+            $data['matricule'] = ($matricule !== '') ? $matricule : null;
+        }
+
+        // motif_sortie : enum validé
+        if (isset($data['motif_sortie'])) {
+            $motif = trim((string) $data['motif_sortie']);
+            $valid = ['retraite', 'demission', 'autre'];
+            $data['motif_sortie'] = in_array($motif, $valid, true) ? $motif : null;
+        }
+
+        // date_sortie : format Y-m-d valide
+        if (isset($data['date_sortie'])) {
+            $date = trim((string) $data['date_sortie']);
+            if ($date !== '' && date('Y-m-d', strtotime($date)) === $date) {
+                $data['date_sortie'] = $date;
+            } else {
+                $data['date_sortie'] = null;
+            }
+        }
+
+        // date_transmission : format Y-m-d valide
+        if (isset($data['date_transmission'])) {
+            $date = trim((string) $data['date_transmission']);
+            if ($date !== '' && date('Y-m-d', strtotime($date)) === $date) {
+                $data['date_transmission'] = $date;
+            } else {
+                $data['date_transmission'] = null;
+            }
+        }
+
+        return $data;
     }
 }

@@ -19,29 +19,53 @@
         </div>
     <?php endif; ?>
 
-    <!-- Recherche en mode GET (Server-side) -->
+    <!-- Recherche en mode GET (Server-side) + Filtres -->
     <div class="mb-2">
-        <form method="get" action="<?= site_url('personnel/index') ?>">
-            <div class="input-group input-group-sm">
-                <input type="text" name="search" class="form-control" placeholder="Rechercher par nom ou prénom" value="<?= html_escape($this->input->get('search')) ?>">
-                <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i> Rechercher</button>
-                <?php if($this->input->get('search')): ?>
-                <a href="<?= site_url('personnel/index') ?>" class="btn btn-outline-danger"><i class="bi bi-x"></i></a>
-                <?php endif; ?>
+        <form method="get" action="<?= site_url('personnel/index') ?>" class="d-flex flex-wrap gap-1 align-items-center">
+            <div class="input-group input-group-sm" style="max-width: 320px;">
+                <input type="text" name="search" class="form-control" placeholder="Nom, prénom, matricule, n° boîte" value="<?= html_escape($search ?? $this->input->get('search')) ?>">
+                <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
             </div>
+            <select name="motif_sortie" class="form-select form-select-sm" style="width: auto;">
+                <option value="">Tous motifs</option>
+                <option value="retraite" <?= (($motif_sortie ?? $this->input->get('motif_sortie')) === 'retraite') ? 'selected' : '' ?>>Retraite</option>
+                <option value="demission" <?= (($motif_sortie ?? $this->input->get('motif_sortie')) === 'demission') ? 'selected' : '' ?>>Démission</option>
+                <option value="autre" <?= (($motif_sortie ?? $this->input->get('motif_sortie')) === 'autre') ? 'selected' : '' ?>>Autre</option>
+            </select>
+            <input type="number" name="annee_sortie" class="form-control form-control-sm" style="width: 90px;" placeholder="Année" min="1990" max="<?= date('Y')+5 ?>" value="<?= html_escape($annee_sortie ?? $this->input->get('annee_sortie')) ?>" title="Année de sortie">
+            <button class="btn btn-outline-secondary btn-sm" type="submit">Filtrer</button>
+            <?php if ($search || ($motif_sortie) || ($annee_sortie)): ?>
+            <a href="<?= site_url('personnel/index') ?>" class="btn btn-outline-danger btn-sm"><i class="bi bi-x"></i> Effacer</a>
+            <?php endif; ?>
         </form>
     </div>
 
     <div class="table-responsive">
         <table class="table table-sm table-striped table-bordered">
-            <thead class="table-dark"><tr><th>Nom</th><th>Prénom</th><th>N° boîte</th><th>Fichiers</th><th>Actions</th></tr></thead>
+            <thead class="table-dark"><tr>
+                <th>Nom</th><th>Prénom</th><th>N° boîte</th>
+                <th>Matricule</th><th>Motif</th><th>Date sortie</th><th>Date transmission</th>
+                <th>Fichiers</th><th>Actions</th>
+            </tr></thead>
             <tbody>
+                <?php
+                $motif_labels = ['retraite' => 'Retraite', 'demission' => 'Démission', 'autre' => 'Autre'];
+                $fmt_date = function ($iso) {
+                    if (!$iso) return '-';
+                    $ts = strtotime($iso);
+                    return $ts ? date('d/m/Y', $ts) : html_escape((string)$iso);
+                };
+                ?>
                 <?php if(!empty($personnel)): ?>
                     <?php foreach($personnel as $p): ?>
                         <tr>
                             <td><?= html_escape($p['nom']) ?></td>
                             <td><?= html_escape($p['prenom']) ?></td>
                             <td><?= html_escape($p['numero_boite']) ?></td>
+                            <td><?= html_escape($p['matricule'] ?? '') ?></td>
+                            <td><?= isset($p['motif_sortie']) && $p['motif_sortie'] ? html_escape($motif_labels[$p['motif_sortie']] ?? $p['motif_sortie']) : '-' ?></td>
+                            <td><?= $fmt_date($p['date_sortie'] ?? null) ?></td>
+                            <td><?= $fmt_date($p['date_transmission'] ?? null) ?></td>
                             <td>
                                 <?php
                                 $files_html = '-';
@@ -68,7 +92,7 @@
                         </tr>
                     <?php endforeach; ?>
                 <?php else: ?>
-                    <tr><td colspan="5" class="text-center">Aucun dossier</td></tr>
+                    <tr><td colspan="9" class="text-center">Aucun dossier</td></tr>
                 <?php endif; ?>
             </tbody>
         </table>
@@ -88,9 +112,27 @@
                 <div class="modal-header"><h5 class="modal-title">Dossier</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
                     <input type="hidden" name="id" id="personnel_id">
-                    <div class="mb-2"><label class="form-label small">Nom</label><input type="text" name="nom" id="nom" class="form-control form-control-sm" required></div>
-                    <div class="mb-2"><label class="form-label small">Prénom</label><input type="text" name="prenom" id="prenom" class="form-control form-control-sm" required></div>
-                    <div class="mb-2"><label class="form-label small">Numéro boîte</label><input type="text" name="numero_boite" id="numero_boite" class="form-control form-control-sm" required></div>
+                    <div class="row">
+                        <div class="col-md-6 mb-2"><label class="form-label small">Nom</label><input type="text" name="nom" id="nom" class="form-control form-control-sm" required></div>
+                        <div class="col-md-6 mb-2"><label class="form-label small">Prénom</label><input type="text" name="prenom" id="prenom" class="form-control form-control-sm" required></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-2"><label class="form-label small">Numéro boîte</label><input type="text" name="numero_boite" id="numero_boite" class="form-control form-control-sm" required></div>
+                        <div class="col-md-6 mb-2"><label class="form-label small">Matricule</label><input type="text" name="matricule" id="matricule" class="form-control form-control-sm"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label small">Motif de sortie</label>
+                            <select name="motif_sortie" id="motif_sortie" class="form-select form-select-sm">
+                                <option value="">— Non précisé —</option>
+                                <option value="retraite">Retraite</option>
+                                <option value="demission">Démission</option>
+                                <option value="autre">Autre</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-2"><label class="form-label small">Date de sortie</label><input type="date" name="date_sortie" id="date_sortie" class="form-control form-control-sm"></div>
+                        <div class="col-md-4 mb-2"><label class="form-label small">Date de transmission</label><input type="date" name="date_transmission" id="date_transmission" class="form-control form-control-sm"></div>
+                    </div>
                     <div class="mb-2"><label class="form-label small">Fichiers (PDF, images)</label><input type="file" name="fichiers[]" class="form-control form-control-sm" multiple></div>
                     <div id="currentFile" class="small text-muted"></div>
                 </div>

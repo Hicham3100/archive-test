@@ -421,14 +421,22 @@ class Archive_model extends CI_Model {
     }
 
     // ========== PERSONNEL SORTANT ==========
-    public function get_personnel($search = null) {
+    public function get_personnel($search = null, $filters = []) {
         if (!$this->db->table_exists('tb_personnel_sortant')) { return []; }
         $this->db->from('tb_personnel_sortant');
         if (!empty($search)) {
             $this->db->group_start()
                 ->like('nom', $search)
                 ->or_like('prenom', $search)
+                ->or_like('matricule', $search)
+                ->or_like('numero_boite', $search)
                 ->group_end();
+        }
+        if (!empty($filters['motif_sortie'])) {
+            $this->db->where('motif_sortie', $filters['motif_sortie']);
+        }
+        if (!empty($filters['annee_sortie'])) {
+            $this->db->where('YEAR(date_sortie)', $filters['annee_sortie']);
         }
         return $this->db->order_by('nom', 'ASC')->get()->result_array();
     }
@@ -436,13 +444,23 @@ class Archive_model extends CI_Model {
         if (!$this->db->table_exists('tb_personnel_sortant')) { return []; }
         return $this->db->order_by('nom', 'ASC')->get('tb_personnel_sortant', $limit, $offset)->result_array();
     }
-    public function get_personnel_paginated_search($limit, $offset, $search) {
+    public function get_personnel_paginated_search($limit, $offset, $search, $filters = []) {
         if (!$this->db->table_exists('tb_personnel_sortant')) { return []; }
         $this->db->from('tb_personnel_sortant');
-        $this->db->group_start()
-            ->like('nom', $search)
-            ->or_like('prenom', $search)
-            ->group_end();
+        if (!empty($search)) {
+            $this->db->group_start()
+                ->like('nom', $search)
+                ->or_like('prenom', $search)
+                ->or_like('matricule', $search)
+                ->or_like('numero_boite', $search)
+                ->group_end();
+        }
+        if (!empty($filters['motif_sortie'])) {
+            $this->db->where('motif_sortie', $filters['motif_sortie']);
+        }
+        if (!empty($filters['annee_sortie'])) {
+            $this->db->where('YEAR(date_sortie)', $filters['annee_sortie']);
+        }
         return $this->db->order_by('nom', 'ASC')->get('', $limit, $offset)->result_array();
     }
     public function get_personnel_by_id($id) {
@@ -496,15 +514,26 @@ class Archive_model extends CI_Model {
      * PERF-02 — Comptage des résultats de recherche sans charger les données.
      *
      * @param  string $search  Terme de recherche
+     * @param  array  $filters Filtres optionnels (motif_sortie, annee_sortie)
      * @return int
      */
-    public function count_personnel_search($search) {
+    public function count_personnel_search($search, $filters = []) {
         if (!$this->db->table_exists('tb_personnel_sortant')) { return 0; }
         $this->db->from('tb_personnel_sortant');
-        $this->db->group_start()
-            ->like('nom', $search)
-            ->or_like('prenom', $search)
-            ->group_end();
+        if (!empty($search)) {
+            $this->db->group_start()
+                ->like('nom', $search)
+                ->or_like('prenom', $search)
+                ->or_like('matricule', $search)
+                ->or_like('numero_boite', $search)
+                ->group_end();
+        }
+        if (!empty($filters['motif_sortie'])) {
+            $this->db->where('motif_sortie', $filters['motif_sortie']);
+        }
+        if (!empty($filters['annee_sortie'])) {
+            $this->db->where('YEAR(date_sortie)', $filters['annee_sortie']);
+        }
         return $this->db->count_all_results();
     }
 
