@@ -33,19 +33,19 @@
             $('#searchnumeroboite').html(options);
         });
 
-        $.getJSON(buildUrl('archive/get_emetteurs'), function (data) {
+        $.getJSON(buildUrl('archive/get_emetteurs_archives'), function (data) {
             let options = '<option value="">Tous</option>';
             data.forEach(function (item) { options += '<option>' + escapeHtml(item) + '</option>'; });
             $('#searchEmetteur').html(options);
         });
 
-        $.getJSON(buildUrl('archive/get_destinataires'), function (data) {
+        $.getJSON(buildUrl('archive/get_destinataires_archives'), function (data) {
             let options = '<option value="">Tous</option>';
             data.forEach(function (item) { options += '<option>' + escapeHtml(item) + '</option>'; });
             $('#searchDestinataire').html(options);
         });
 
-        $.getJSON(buildUrl('archive/get_sous_natures'), function (data) {
+        $.getJSON(buildUrl('archive/get_sous_natures_archives'), function (data) {
             let options = '<option value="">Tous</option>';
             data.forEach(function (item) { options += '<option>' + escapeHtml(item) + '</option>'; });
             $('#searchSousNature').html(options);
@@ -105,7 +105,7 @@
                         '</tr>';
                 });
             } else {
-                tbodyHtml = '<tr><td colspan="8" class="text-center">Aucune archive</td></tr>';
+                tbodyHtml = '<tr><td colspan="8" class="text-center">Aucune archive trouv\u00e9e</td></tr>';
                 $('#resultCount').html('<span class="badge bg-warning">0 r\u00e9sultat</span>');
             }
 

@@ -235,12 +235,13 @@ class Documents extends MY_Controller {
         $sous_nature  = $this->input->post('sous_nature', TRUE);
         $date_debut   = $this->input->post('date_debut', TRUE);
         $date_fin     = $this->input->post('date_fin', TRUE);
+        $mot_cle      = $this->input->post('mot_cle', TRUE);
         if ($role == 1 || $grade == 'Gestionnaire') {
             $structure_filter = $this->input->post('structure', TRUE);
             $structures = !empty($structure_filter) ? [$structure_filter] : [];
         }
-        $total    = $this->Archive_model->count_archives_search($numero_boite, $emetteur, $destinataire, $sous_nature, '', $structures, $date_debut, $date_fin);
-        $archives = $this->Archive_model->search_archives($numero_boite, $emetteur, $destinataire, $sous_nature, '', $structures, $date_debut, $date_fin, '', $per_page, $offset);
+        $total    = $this->Archive_model->count_archives_search($numero_boite, $emetteur, $destinataire, $sous_nature, '', $structures, $date_debut, $date_fin, $mot_cle);
+        $archives = $this->Archive_model->search_archives($numero_boite, $emetteur, $destinataire, $sous_nature, '', $structures, $date_debut, $date_fin, $mot_cle, $per_page, $offset);
         header('Content-Type: application/json');
         echo json_encode([
             'data'        => $archives,
@@ -428,6 +429,46 @@ class Documents extends MY_Controller {
         $q = $this->input->get('q', TRUE);
         $this->db->distinct()->select('sous_nature')->like('sous_nature', $q)->from('tb_documents')->limit(10);
         echo json_encode(array_column($this->db->get()->result_array(), 'sous_nature'));
+    }
+
+    // ========== FILTRES ARCHIVES FINALES (tb_archives) ==========
+    // Distincts de get_emetteurs/get_destinataires/get_sous_natures (tb_documents, prearchive).
+    // Restriction par structure : non admin/gestionnaire limité à ses structures.
+
+    private function _restrict_archive_filters($q, $col) {
+        $role     = $this->session->userdata('role');
+        $grade    = $this->session->userdata('grade');
+        $is_ag    = ($role == 1 || $grade == 'Gestionnaire');
+        $structures = $is_ag ? [] : $this->_get_current_user_structures();
+        $this->db->distinct()->select($col)
+            ->where($col . ' IS NOT NULL')
+            ->where($col . " <> ''", NULL, FALSE)
+            ->like($col, $q)
+            ->from('tb_archives')->limit(10);
+        if (!empty($structures)) {
+            $this->db->group_start();
+            foreach ($structures as $s) {
+                $this->db->or_where('structure_dam', $s);
+                $this->db->or_where('sous_nature', $s);
+            }
+            $this->db->group_end();
+        }
+        return array_column($this->db->get()->result_array(), $col);
+    }
+
+    public function get_emetteurs_archives() {
+        $this->_check_login();
+        echo json_encode($this->_restrict_archive_filters($this->input->get('q', TRUE), 'emetteur'));
+    }
+
+    public function get_destinataires_archives() {
+        $this->_check_login();
+        echo json_encode($this->_restrict_archive_filters($this->input->get('q', TRUE), 'destinataire'));
+    }
+
+    public function get_sous_natures_archives() {
+        $this->_check_login();
+        echo json_encode($this->_restrict_archive_filters($this->input->get('q', TRUE), 'sous_nature'));
     }
 
     public function get_structures_list() {
