@@ -308,3 +308,11 @@ $route['aide']             = 'help/index';
 $route['aide/index']       = 'help/index';
 $route['aide/guide']       = 'help/guide';
 $route['aide/telecharger'] = 'help/download_recueil';
+
+// Archives finales : filtres sur tb_archives
+$route['documents/get_emetteurs_archives']     = 'documents/get_emetteurs_archives';
+$route['archive/get_emetteurs_archives']       = 'documents/get_emetteurs_archives';
+$route['documents/get_destinataires_archives'] = 'documents/get_destinataires_archives';
+$route['archive/get_destinataires_archives']   = 'documents/get_destinataires_archives';
+$route['documents/get_sous_natures_archives']  = 'documents/get_sous_natures_archives';
+$route['archive/get_sous_natures_archives']    = 'documents/get_sous_natures_archives';
