@@ -73,6 +73,7 @@ class Personnel extends MY_Controller {
             'structure_dam'   => $structure_dam,
             'structures'      => $this->Archive_model->get_user_structures($this->session->userdata('username')),
             'structures_list' => $this->Archive_model->get_structures_list(),
+            'is_admin'       => $this->_is_admin(),
             'can_write'      => ($this->_is_admin() || $this->_is_gestionnaire()),
             'skip_archive_js' => true, // POST-05
         ]);
@@ -306,6 +307,156 @@ class Personnel extends MY_Controller {
         $this->load->library('pdf_report');
         $this->pdf_report->generate('pdf/bordereau_transmission', $data,
             'bordereau_' . $bordereau['reference'] . '.pdf');
+    }
+
+    // ========== APERÇU / TÉLÉCHARGEMENT DE FICHIERS ==========
+
+    /**
+     * Résout et valide un chemin de fichier d'une fiche personnel :
+     * confiné à uploads/dossiers_personnel/, extension autorisée,
+     * et le chemin doit apparaître dans la colonne fichiers/fichier d'une fiche.
+     *
+     * @param string $file Chemin relatif (tels que stocké en base)
+     * @return array|false ['file_path' => chemin absolu, 'mime' => type] ou false
+     */
+    protected function _resolve_personnel_file($file) {
+        if ($file === '' || $file !== ltrim(str_replace(['\\', '../', '..\\'], '/', (string)$file), '/')) {
+            return false;
+        }
+
+        $file_path = FCPATH . $file;
+        $real_path = realpath($file_path);
+        $allowed_dir = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'dossiers_personnel' . DIRECTORY_SEPARATOR;
+        $norm_real = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $real_path);
+        $norm_dir  = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $allowed_dir);
+        if ($real_path === false || strpos($norm_real, $norm_dir) !== 0 || !is_file($real_path)) {
+            return false;
+        }
+
+        $mime_types = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'];
+        $ext = strtolower(pathinfo($real_path, PATHINFO_EXTENSION));
+        if (!isset($mime_types[$ext])) {
+            return false;
+        }
+
+        // Le chemin doit exister dans la colonne fichiers (ou fichier) d'une fiche
+        if (!$this->db->table_exists('tb_personnel_sortant')) {
+            return false;
+        }
+        $rows = $this->db->select('fichiers, fichier')
+            ->like('fichiers', basename($file))
+            ->or_where('fichier', $file)
+            ->get('tb_personnel_sortant')
+            ->result_array();
+
+        $authorized = false;
+        foreach ($rows as $row) {
+            $liste = $row['fichiers'] ? json_decode($row['fichiers'], true) : [];
+            if ((is_array($liste) && in_array($file, $liste, true))
+                || $row['fichier'] === $file) {
+                $authorized = true;
+                break;
+            }
+        }
+        if (!$authorized) {
+            return false;
+        }
+
+        return ['file_path' => $real_path, 'mime' => $mime_types[$ext]];
+    }
+
+    /**
+     * Affiche un fichier d'une fiche (inline) ; un PDF est filigrané si possible.
+     */
+    public function preview_file() {
+        $this->_check_login();
+        $this->_check_personnel_access();
+
+        $file = $this->input->get('file');
+        $resolved = $this->_resolve_personnel_file($file);
+        if (!$resolved) show_404();
+
+        $send_path = $resolved['file_path'];
+
+        // Pour un PDF, tente le filigrane (fichier temporaire, supprimé après envoi) ;
+        // tout échec renvoie à l'envoi du fichier original
+        if ($resolved['mime'] === 'application/pdf') {
+            $tmp = null;
+            try {
+                $tmp = APPPATH . 'cache' . DIRECTORY_SEPARATOR . 'bw_' . bin2hex(random_bytes(16));
+                $this->load->library('pdf_watermark');
+                $this->pdf_watermark->add_watermark($resolved['file_path'], $tmp,
+                    $this->session->userdata('username'), date('d/m/Y H:i'));
+                $send_path = $tmp;
+            } catch (\Throwable $e) {
+                log_message('error', 'Echec filigrane preview_file: ' . $e->getMessage()
+                    . ' at ' . $e->getFile() . ':' . $e->getLine());
+                if ($tmp !== null && file_exists($tmp)) @unlink($tmp);
+                $send_path = $resolved['file_path'];
+            }
+        }
+
+        // Journalisation consultation (ne bloque jamais l'ouverture)
+        if ($this->db->table_exists('consultation_log')) {
+            try {
+                $this->db->insert('consultation_log', [
+                    'username'      => $this->session->userdata('username'),
+                    'document_type' => 'personnel',
+                    'document_id'   => 0,
+                    'fichier'       => $file,
+                    'ip_address'    => $this->input->ip_address(),
+                    'created_at'    => date('Y-m-d H:i:s'),
+                ]);
+            } catch (Exception $e) {}
+        }
+
+        if (ob_get_level()) ob_end_clean();
+        header('Content-Type: ' . $resolved['mime']);
+        header('Content-Disposition: inline; filename="' . basename($send_path) . '"');
+        header('Content-Length: ' . filesize($send_path));
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        readfile($send_path);
+        if ($send_path !== $resolved['file_path'] && file_exists($send_path)) {
+            @unlink($send_path);
+        }
+        exit;
+    }
+
+    /**
+     * Téléchargement d'un fichier d'une fiche (admin uniquement).
+     */
+    public function download_file() {
+        $this->_check_login();
+        $this->_check_personnel_access();
+        if (!$this->_is_admin()) show_error('Accès refusé.', 403);
+
+        $file = $this->input->get('file');
+        $resolved = $this->_resolve_personnel_file($file);
+        if (!$resolved) show_404();
+
+        // Journalisation téléchargement (ne bloque jamais l'ouverture)
+        if ($this->db->table_exists('consultation_log')) {
+            try {
+                $this->db->insert('consultation_log', [
+                    'username'      => $this->session->userdata('username'),
+                    'document_type' => 'personnel_download',
+                    'document_id'   => 0,
+                    'fichier'       => $file,
+                    'ip_address'    => $this->input->ip_address(),
+                    'created_at'    => date('Y-m-d H:i:s'),
+                ]);
+            } catch (Exception $e) {}
+        }
+
+        if (ob_get_level()) ob_end_clean();
+        header('Content-Type: ' . $resolved['mime']);
+        header('Content-Disposition: attachment; filename="' . basename($resolved['file_path']) . '"');
+        header('Content-Length: ' . filesize($resolved['file_path']));
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        readfile($resolved['file_path']);
+        exit;
     }
 
     // ========== HELPERS PRIVÉS ==========

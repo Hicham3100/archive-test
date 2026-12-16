@@ -342,6 +342,12 @@ class Documents extends MY_Controller {
         $this->_check_personnel_access();
         $file      = $this->input->get('file');
         if (empty($file)) show_404();
+
+        // Non-admin : la visionneuse modale (aperçu + filigrane) est utilisée à la place
+        if (!$this->_is_admin()) {
+            redirect('personnel/preview_file?file=' . rawurlencode($file));
+        }
+
         $file_path   = FCPATH . $file;
         $real_path   = realpath($file_path);
         $allowed_dir = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'dossiers_personnel' . DIRECTORY_SEPARATOR;
