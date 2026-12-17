@@ -26,33 +26,43 @@
         return (siteUrl || baseUrl) + endpoint;
     }
 
+    // Requête JSON tolérante au BOM UTF-8 (réponses serveur parfois préfixées U+FEFF)
+    function getJson(url, cb) {
+        $.ajax({ url: url, dataType: 'text' }).done(function (text) {
+            cb(JSON.parse(String(text).replace(/^\uFEFF/, '')));
+        }).fail(function (xhr, status, err) {
+            console.error('Erreur chargement ' + url + ' : ' + (err || status || 'inconnu')
+                + (xhr && xhr.status ? ' (HTTP ' + xhr.status + ')' : ''));
+        });
+    }
+
     function loadFilters() {
-        $.getJSON(buildUrl('archive/get_numeroboite'), function (data) {
+        getJson(buildUrl('archive/get_numeroboite'), function (data) {
             let options = '<option value="">Tous</option>';
             data.forEach(function (item) { options += '<option>' + escapeHtml(item) + '</option>'; });
             $('#searchnumeroboite').html(options);
         });
 
-        $.getJSON(buildUrl('archive/get_emetteurs_archives'), function (data) {
+        getJson(buildUrl('archive/get_emetteurs_archives'), function (data) {
             let options = '<option value="">Tous</option>';
             data.forEach(function (item) { options += '<option>' + escapeHtml(item) + '</option>'; });
             $('#searchEmetteur').html(options);
         });
 
-        $.getJSON(buildUrl('archive/get_destinataires_archives'), function (data) {
+        getJson(buildUrl('archive/get_destinataires_archives'), function (data) {
             let options = '<option value="">Tous</option>';
             data.forEach(function (item) { options += '<option>' + escapeHtml(item) + '</option>'; });
             $('#searchDestinataire').html(options);
         });
 
-        $.getJSON(buildUrl('archive/get_sous_natures_archives'), function (data) {
+        getJson(buildUrl('archive/get_sous_natures_archives'), function (data) {
             let options = '<option value="">Tous</option>';
             data.forEach(function (item) { options += '<option>' + escapeHtml(item) + '</option>'; });
             $('#searchSousNature').html(options);
         });
 
         if (isAdminOrGest) {
-            $.getJSON(buildUrl('archive/get_structures_list'), function (data) {
+            getJson(buildUrl('archive/get_structures_list'), function (data) {
                 let options = '<option value="">Toutes</option>';
                 data.forEach(function (item) { options += '<option>' + escapeHtml(item) + '</option>'; });
                 $('#searchStructure').html(options);
@@ -79,7 +89,13 @@
             data.structure = $('#searchStructure').val();
         }
 
-        $.post(buildUrl('archive/search_archives_ajax'), data, function (res) {
+        $.ajax({
+            url: buildUrl('archive/search_archives_ajax'),
+            type: 'POST',
+            data: data,
+            dataType: 'text'
+        }).done(function (text) {
+            const res = JSON.parse(String(text).replace(/^\uFEFF/, ''));
             const docs = res.data || [];
             const total = res.total || 0;
             const totalPages = res.total_pages || 1;
@@ -129,7 +145,10 @@
                 const id = $(this).data('id');
                 $.post(buildUrl('archive/log_consultation_ajax'), { file: f, type: t, document_id: id });
             });
-        }, 'json');
+        }).fail(function (xhr, status, err) {
+            console.error('Erreur recherche archives : ' + (err || status || 'inconnu')
+                + (xhr && xhr.status ? ' (HTTP ' + xhr.status + ')' : ''));
+        });
     }
 
     // Initialisation au chargement du DOM

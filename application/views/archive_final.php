@@ -47,7 +47,21 @@ $archiveFinalConfig = [
     'baseUrl' => base_url(),
     'isAdminOrGest' => $is_admin_or_gest,
 ];
+
+// Configuration CSRF (variables lues par csrf.js / archive_final.js) — reproduit prearchive.php
+$csrfConfig = [
+    'tokenName' => $this->security->get_csrf_token_name(),
+    'hash'      => $this->security->get_csrf_hash(),
+    'siteUrl'   => site_url(),
+    'baseUrl'   => base_url(),
+];
 ?>
 
+<?php
+// jQuery chargé ici (avant archive_final.js) ; footer.php recharge la même version avec SRI
+// (jQuery UMD : re-exécution inoffensive, aucune double instance)
+?>
+<?= csp_script_tag('https://code.jquery.com/jquery-3.7.1.min.js') ?>
+<?= csp_script_tag('', 'window.csrfConfig = { tokenName: "' . $csrfConfig['tokenName'] . '", hash: "' . $csrfConfig['hash'] . '", siteUrl: "' . $csrfConfig['siteUrl'] . '", baseUrl: "' . $csrfConfig['baseUrl'] . '" };') ?>
 <?= csp_script_tag('', 'window.archiveFinalConfig = ' . json_encode($archiveFinalConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
 <?= csp_script_tag(base_url('assets/js/archive_final.js')) ?>
