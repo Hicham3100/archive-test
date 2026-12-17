@@ -41,3 +41,10 @@ t.html
 u.txt
 p.html
 uploads/dossiers_personnel/*.pdf
+
+a.txt
+af.html
+prev.pdf
+*.html
+!application/views/**/*.html
+!application/**/index.html
