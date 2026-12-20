@@ -474,13 +474,73 @@ class Retro extends MY_Controller {
         // Générer le numéro de boîte définitif séquentiel : DEF-RETRO-YYYY-NNN
         $final_box_number = $this->Retro_model->generate_final_box_number();
 
-        // Migration transactionnelle vers tb_archives
-        $documents = $this->Retro_model->get_documents_by_box((int)$id);
+        // ===== COPIE PHYSIQUE VERS uploads/archives_finales (AVANT toute insertion) =====
+        $documents    = $this->Retro_model->get_documents_by_box((int)$id);
+        $copied_files = []; // index du document => chemin absolu de la copie
+        $copied_rel   = []; // index du document => chemin relatif (slashs avants)
+        $copy_failed  = false;
+
+        $box_dir    = date('Y') . '/' . preg_replace('/[^A-Za-z0-9_-]/', '_', (string)$final_box_number);
+        $retro_dir  = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'retro' . DIRECTORY_SEPARATOR;
+        $arch_root  = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'archives_finales' . DIRECTORY_SEPARATOR;
+        $htaccess   = $arch_root . '.htaccess';
+
+        foreach ($documents as $key => $doc) {
+            $rel_src = trim((string) $doc->file_path);
+            if ($rel_src === '') {
+                continue;
+            }
+
+            // realpath confiné à uploads/retro/
+            $real_src   = realpath(FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $rel_src));
+            $norm_src   = $real_src !== false ? str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $real_src) : '';
+            $norm_retro = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $retro_dir);
+            if ($real_src === false || !is_file($real_src) || strpos($norm_src, $norm_retro) !== 0) {
+                $copy_failed = true;
+                break;
+            }
+
+            $ext      = strtolower(pathinfo($rel_src, PATHINFO_EXTENSION));
+            $rel_dest = 'uploads/archives_finales/' . $box_dir . '/' . bin2hex(random_bytes(8)) . ($ext !== '' ? '.' . $ext : '');
+            $dest     = FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $rel_dest);
+
+            $dest_dir = dirname($dest);
+            if (!is_dir($dest_dir) && !mkdir($dest_dir, 0755, true)) {
+                $copy_failed = true;
+                break;
+            }
+
+            // .htaccess de protection (Require all denied) créé si absent
+            if (!file_exists($htaccess)) {
+                @file_put_contents($htaccess, "Require all denied\n");
+            }
+
+            clearstatcache(true, $real_src);
+            if (!copy($real_src, $dest) || !is_file($dest) || filesize($dest) !== filesize($real_src)) {
+                $copy_failed = true;
+                break;
+            }
+
+            $copied_files[$key] = $dest;
+            $copied_rel[$key]   = $rel_dest;
+        }
+
+        if ($copy_failed) {
+            // Échec : supprime les copies déjà créées pendant cet appel, statut inchangé
+            foreach ($copied_files as $orphan) {
+                @unlink($orphan);
+            }
+            log_message('error', 'validate_box ' . $id . ' : echec de la copie vers archives finales (' . $box_dir . '), boite non modifiee');
+            $this->session->set_flashdata('error', 'Erreur : impossible de copier le(s) fichier(s) vers les archives finales. La boîte n\'a pas été validée.');
+            redirect('retro/validate_list');
+        }
+
+        // ===== MIGRATION TRANSACTIONNELLE VERS tb_archives (chemin = nouvelle copie) =====
         $migrated = 0;
         $errors = [];
 
         $this->db->trans_start();
-        foreach ($documents as $doc) {
+        foreach ($documents as $key => $doc) {
             $archive_data = [
                 'numero_boite'      => $final_box_number,
                 'emetteur'          => $doc->sender,
@@ -493,7 +553,7 @@ class Retro extends MY_Controller {
                 'date_creation'     => $doc->doc_date ?: date('Y-m-d'),
                 'type_document'     => $doc->doc_type,
                 'description'       => $doc->title,
-                'fichier'           => $doc->file_path,
+                'fichier'           => isset($copied_rel[$key]) ? $copied_rel[$key] : $doc->file_path,
                 'created_by'        => $this->session->userdata('username'),
                 'created_at'        => date('Y-m-d H:i:s'),
             ];
@@ -506,22 +566,27 @@ class Retro extends MY_Controller {
                 $errors[] = "Document ID {$doc->id}";
             }
         }
+        // Mise à jour du statut DANS la transaction
+        $this->Retro_model->update_box_status((int)$id, 'valide', [
+            'validated_by' => $this->session->userdata('username'),
+            'final_box_number' => $final_box_number,
+        ]);
         $this->db->trans_complete();
 
         if ($this->db->trans_status() && empty($errors)) {
-            // Mettre à jour la boîte avec le numéro définitif
-            $this->Retro_model->update_box_status((int)$id, 'valide', [
-                'validated_by' => $this->session->userdata('username'),
-                'final_box_number' => $final_box_number,
-            ]);
             $this->Retro_model->log_audit([
                 'retro_box_id' => (int)$id,
                 'user_id'      => $this->session->userdata('user_id'),
                 'action'       => 'validation_boite',
-                'details'      => "Migration de $migrated documents vers archives finales (Boîte définitive: $final_box_number)",
+                'details'      => "Migration de $migrated documents vers archives finales (Boîte définitive: $final_box_number), fichiers copiés dans uploads/archives_finales/",
             ]);
             $this->session->set_flashdata('success', "Boîte validée ! $migrated documents migrés vers les archives finales (Boîte: $final_box_number).");
         } else {
+            // Rollback : supprime les copies créées, statut inchangé
+            foreach ($copied_files as $orphan) {
+                @unlink($orphan);
+            }
+            log_message('error', 'validate_box ' . $id . ' : echec de la transaction, copies supprimees : ' . implode(', ', $errors));
             $this->Retro_model->log_audit([
                 'retro_box_id' => (int)$id,
                 'user_id'      => $this->session->userdata('user_id'),
@@ -530,6 +595,7 @@ class Retro extends MY_Controller {
             ]);
             $this->session->set_flashdata('error', 'Erreur lors de la migration : ' . implode(', ', $errors));
         }
+        // Les originaux de uploads/retro/ sont conservés (jamais supprimés ici)
         redirect('retro/validate_list');
     }
 
