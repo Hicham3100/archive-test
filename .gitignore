@@ -48,3 +48,7 @@ prev.pdf
 *.html
 !application/views/**/*.html
 !application/**/index.html
+
+a.txt
+af.html
+prev.pdf
