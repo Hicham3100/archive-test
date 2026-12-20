@@ -51,6 +51,8 @@ $route['documents/log_consultation_ajax'] = 'documents/log_consultation_ajax';
 $route['documents/view_pdf_protected']  = 'documents/view_pdf_protected';
 $route['documents/serve_protected_pdf'] = 'documents/serve_protected_pdf';
 $route['documents/serve_personnel_file'] = 'documents/serve_personnel_file';
+$route['documents/preview_archive_file'] = 'documents/preview_archive_file';
+$route['documents/download_archive_file'] = 'documents/download_archive_file';
 
 // Autocomplétions
 $route['documents/get_numeroboite']     = 'documents/get_numeroboite';

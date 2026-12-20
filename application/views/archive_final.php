@@ -38,6 +38,39 @@
     </div>
     <nav><ul id="paginationLinks" class="pagination pagination-sm justify-content-center"></ul></nav>
 </div>
+
+<!-- Modal aperçu fichier (reprise de personnel_list_static.php) -->
+<style>
+    .pv-wrap { max-height: 75vh; overflow: auto; position: relative; background: #f8f9fa; padding: 10px; }
+    .pv-wrap canvas { display: block; margin: 10px auto; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); }
+    .pv-page-label { color: #6c757d; margin: 10px 0; font-size: 14px; text-align: center; }
+    #filePreviewModal { user-select: none; -webkit-user-select: none; }
+    .pv-wm { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-25deg); font-size: 32px; font-weight: bold; color: rgba(220, 53, 69, 0.15); pointer-events: none; white-space: nowrap; z-index: 20; }
+    @media print { #filePreviewModal { display: none !important; } }
+</style>
+<div class="modal fade" id="filePreviewModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="filePreviewTitle">Aperçu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="filePreviewContainer" class="pv-wrap"></div>
+                <div class="pv-wm"><?= html_escape($this->session->userdata('username')) ?> - <?= $_SERVER['REMOTE_ADDR'] ?? '' ?> - <?= date('d/m/Y H:i') ?></div>
+                <img id="filePreviewImg" src="" alt="" style="display: none; max-width: 100%; max-height: 75vh;">
+            </div>
+            <div class="modal-footer">
+                <?php $is_admin = ($this->session->userdata('role') == 1); ?>
+                <?php if ($is_admin): ?>
+                <a id="fileDownloadBtn" href="#" class="btn btn-sm btn-success" target="_blank"><i class="bi bi-download"></i> Télécharger</a>
+                <?php endif; ?>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 </main>
 
 <?php
@@ -46,6 +79,7 @@ $archiveFinalConfig = [
     'siteUrl' => site_url(),
     'baseUrl' => base_url(),
     'isAdminOrGest' => $is_admin_or_gest,
+    'isAdmin' => ($this->session->userdata('role') == 1),
 ];
 
 // Configuration CSRF (variables lues par csrf.js / archive_final.js) — reproduit prearchive.php
@@ -63,5 +97,6 @@ $csrfConfig = [
 ?>
 <?= csp_script_tag('https://code.jquery.com/jquery-3.7.1.min.js') ?>
 <?= csp_script_tag('', 'window.csrfConfig = { tokenName: "' . $csrfConfig['tokenName'] . '", hash: "' . $csrfConfig['hash'] . '", siteUrl: "' . $csrfConfig['siteUrl'] . '", baseUrl: "' . $csrfConfig['baseUrl'] . '" };') ?>
+<?= csp_script_tag('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js') ?>
 <?= csp_script_tag('', 'window.archiveFinalConfig = ' . json_encode($archiveFinalConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
 <?= csp_script_tag(base_url('assets/js/archive_final.js')) ?>

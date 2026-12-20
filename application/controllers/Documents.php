@@ -385,6 +385,141 @@ class Documents extends MY_Controller {
         show_404();
     }
 
+    // ========== APERÇU / TÉLÉCHARGEMENT ARCHIVES FINALES ==========
+
+    /**
+     * Résout un fichier d'archive finale : chemin normalisé, realpath confiné,
+     * extension autorisée, correspondance EXACTE à tb_archives.fichier,
+     * restriction structure_dam pour un utilisateur non admin/gestionnaire.
+     *
+     * @param string $file Chemin relatif demandé (ex: 'uploads/retro/x.pdf')
+     * @return array|false ['file_path'=>chemin absolu, 'mime'=>type, 'document_id'=>int] ou false
+     */
+    protected function _resolve_archive_file($file) {
+        if (!is_string($file) || $file === '' || strpos($file, '..') !== false || strpos($file, '\\') !== false) {
+            return false;
+        }
+
+        $mime_types = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'];
+        $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        if (!isset($mime_types[$ext])) {
+            return false;
+        }
+
+        $file_path = FCPATH . $file;
+        $real_path = realpath($file_path);
+        if ($real_path === false || !is_file($real_path)) {
+            return false;
+        }
+        $allowed_dirs = [
+            FCPATH . 'uploads' . DIRECTORY_SEPARATOR,
+            FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'archives' . DIRECTORY_SEPARATOR,
+        ];
+        $norm_real = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $real_path);
+        $contained = false;
+        foreach ($allowed_dirs as $dir) {
+            $norm_dir = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $dir);
+            if (strpos($norm_real, $norm_dir) === 0) {
+                $contained = true; break;
+            }
+        }
+        if (!$contained) {
+            return false;
+        }
+
+        // Correspondance EXACTE avec tb_archives.fichier
+        if (!$this->db->table_exists('tb_archives')) {
+            return false;
+        }
+        $row = $this->db->get_where('tb_archives', ['fichier' => $file])->row_array();
+        if (!$row) {
+            return false;
+        }
+
+        // Non admin/gestionnaire : structure_dam de la ligne dans ses structures (UNIQUEMENT structure_dam)
+        $role  = $this->session->userdata('role');
+        $grade = $this->session->userdata('grade');
+        if ($role != 1 && !in_array($grade, ['Gestionnaire', 'Directeur'])) {
+            $structures = $this->_get_current_user_structures();
+            if (empty($row['structure_dam']) || !in_array($row['structure_dam'], $structures, true)) {
+                return false;
+            }
+        }
+
+        return ['file_path' => $real_path, 'mime' => $mime_types[$ext], 'document_id' => (int) $row['id']];
+    }
+
+    /** Aperçu inline d'un fichier d'archive finale (non admin restreint à ses structures) */
+    public function preview_archive_file() {
+        $this->_check_login();
+        $file = $this->input->get('file');
+        $resolved = $this->_resolve_archive_file($file);
+        if ($resolved === false) {
+            show_404();
+        }
+
+        if ($this->db->table_exists('consultation_log')) {
+            try {
+                $this->db->insert('consultation_log', [
+                    'username'      => $this->session->userdata('username'),
+                    'document_type' => 'archive',
+                    'document_id'   => $resolved['document_id'],
+                    'fichier'       => $file,
+                    'ip_address'    => $this->input->ip_address(),
+                    'created_at'    => date('Y-m-d H:i:s'),
+                ]);
+            } catch (\Exception $e) {
+                log_message('error', 'Echec consultation_log preview_archive_file: ' . $e->getMessage());
+            }
+        }
+
+        if (ob_get_level()) ob_end_clean();
+        header('Content-Type: ' . $resolved['mime']);
+        header('Content-Disposition: inline; filename="' . basename($resolved['file_path']) . '"');
+        header('Content-Length: ' . filesize($resolved['file_path']));
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        readfile($resolved['file_path']);
+        exit;
+    }
+
+    /** Téléchargement d'un fichier d'archive finale (admin uniquement) */
+    public function download_archive_file() {
+        $this->_check_login();
+        if (!$this->_is_admin()) {
+            show_error('Accès refusé.', 403);
+        }
+        $file = $this->input->get('file');
+        $resolved = $this->_resolve_archive_file($file);
+        if ($resolved === false) {
+            show_404();
+        }
+
+        if ($this->db->table_exists('consultation_log')) {
+            try {
+                $this->db->insert('consultation_log', [
+                    'username'      => $this->session->userdata('username'),
+                    'document_type' => 'archive_download',
+                    'document_id'   => $resolved['document_id'],
+                    'fichier'       => $file,
+                    'ip_address'    => $this->input->ip_address(),
+                    'created_at'    => date('Y-m-d H:i:s'),
+                ]);
+            } catch (\Exception $e) {
+                log_message('error', 'Echec consultation_log download_archive_file: ' . $e->getMessage());
+            }
+        }
+
+        if (ob_get_level()) ob_end_clean();
+        header('Content-Type: ' . $resolved['mime']);
+        header('Content-Disposition: attachment; filename="' . basename($resolved['file_path']) . '"');
+        header('Content-Length: ' . filesize($resolved['file_path']));
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        readfile($resolved['file_path']);
+        exit;
+    }
+
     // ========== JOURNALISATION CONSULTATION ==========
 
     /** Enregistre une consultation de document (appelé en AJAX) */
