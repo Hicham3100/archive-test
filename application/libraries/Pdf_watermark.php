@@ -30,12 +30,10 @@ class Pdf_watermark {
             $pdf->useTemplate($template);
             
             // Ajout du filigrane en bas de page
-            $pdf->SetFont('helvetica', 'B', 10);
-            $pdf->SetTextColor(200, 200, 200);
-            $pdf->SetAlpha(0.3);
+            $pdf->SetFont('helvetica', 'B', 12);
+            $pdf->SetTextColor(150, 150, 150);
             $pdf->SetXY(10, $size['height'] - 15);
             $pdf->Cell(0, 8, $text, 0, 0, 'C');
-            $pdf->SetAlpha(1);
         }
         
         $pdf->Output($output_file, 'F');

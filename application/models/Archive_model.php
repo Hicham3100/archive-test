@@ -99,7 +99,6 @@ class Archive_model extends CI_Model {
             $this->db->group_start();
             foreach ($structures as $s) {
                 $this->db->or_where('structure_dam', $s);
-                $this->db->or_where('sous_nature', $s);
             }
             $this->db->group_end();
         }

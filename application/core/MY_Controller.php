@@ -47,7 +47,7 @@ class MY_Controller extends CI_Controller {
 
     /** @return bool Vrai si l'utilisateur est Administrateur (role == 1) */
     protected function _is_admin() {
-        return $this->session->userdata('role') == 1;
+        return (int)$this->session->userdata('role') === 1;
     }
 
     /**
@@ -58,8 +58,10 @@ class MY_Controller extends CI_Controller {
      */
     protected function _is_gestionnaire() {
         if ($this->_is_admin()) return false;
+        $role  = (int)$this->session->userdata('role');
         $grade = $this->session->userdata('grade');
-        return in_array($grade, ['Gestionnaire', 'Directeur']); // Directeur = alias legacy
+        return $role === 2
+              && in_array($grade, ['Gestionnaire', 'Directeur'], true); // Directeur = alias legacy
     }
 
     /**
