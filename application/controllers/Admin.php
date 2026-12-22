@@ -126,7 +126,7 @@ class Admin extends MY_Controller {
     public function delete_forever($trash_id) {
         $this->_check_login();
         $this->_require_admin_redirect('admin/trash');
-        $this->Archive_model->delete_from_trash($trash_id);
+        $this->Archive_model->delete_permanently((int)$trash_id);
         $this->session->set_flashdata('success', 'Élément supprimé définitivement.');
         redirect('admin/trash');
     }
