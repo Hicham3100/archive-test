@@ -1,3 +1,4 @@
+# Sauvegardes et dumps
 backups/
 *.bak
 *.bak2
@@ -5,50 +6,37 @@ backups/
 *.audit-backup*
 application_backup*/
 backup_corrections/
+tb_authentification_backup_*.sql
+
+# Secrets
 .env
+
+# Cache et logs applicatifs
+application/cache/*
+application/logs/*
+!application/cache/index.html
+!application/logs/index.html
+
+# Résidus de scripts / fichiers de test (dépôt racine)
+a.txt
+u.txt
 ck.txt
+af.html
+prev.pdf
+p.html
+t.html
+dash.html
+search.html
 doc.html
 menu.html
 rbac.html
 retro.html
 *.patch
-tb_authentification_backup_*.sql
-application/cache/*
-application/logs/*
+.write_test_*
+*.log
+
+# Vendor Composer (ancre racine, ne matche PAS assets/*/vendor)
 /vendor/
-!application/cache/index.html
-!application/logs/index.html
 
-p.html
-dash.html
-search.html
-
-t.html
-u.txt
+# Données de tests résiduelles (PDF)
 uploads/dossiers_personnel/*.pdf
-
-t.html
-u.txt
-p.html
-uploads/dossiers_personnel/*.pdf
-
-t.html
-u.txt
-p.html
-uploads/dossiers_personnel/*.pdf
-
-t.html
-u.txt
-p.html
-uploads/dossiers_personnel/*.pdf
-
-a.txt
-af.html
-prev.pdf
-*.html
-!application/views/**/*.html
-!application/**/index.html
-
-a.txt
-af.html
-prev.pdf
