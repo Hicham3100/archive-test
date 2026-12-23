@@ -40,3 +40,9 @@ retro.html
 
 # Données de tests résiduelles (PDF)
 uploads/dossiers_personnel/*.pdf
+rapport_*.txt
+rapport_*.md
+dash.html
+doc.html
+.write_test_*
+t.html
