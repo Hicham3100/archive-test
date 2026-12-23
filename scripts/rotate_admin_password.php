@@ -85,22 +85,34 @@ echo "== ROTATION MOT DE PASSE ADMIN ==\n";
 
 /* ------------------------------------------------------------------
  * 2. Dump de secours AVANT
+ *    exec() = passe par COMSPEC (cmd /c) sous Windows (proc_open
+ *    échoue avec chemins guillemés / descriptors null en PHP 8).
  * ------------------------------------------------------------------ */
+function _take_dump(string $mysqldump, string $dbuser, string $dbname, string $dumpPath): string {
+    @mkdir(dirname($dumpPath), 0755, true);
+    $cmd   = $mysqldump . ' -u ' . $dbuser . ' ' . $dbname
+           . ' --result-file=' . $dumpPath . ' 2>&1';
+    $lines = [];
+    $code  = 0;
+    $ok    = false;
+    if (function_exists('exec')) {
+        @exec($cmd, $lines, $code);
+        $ok = ($code === 0) && is_file($dumpPath);
+    } elseif (function_exists('shell_exec')) {
+        @shell_exec($cmd);
+        $ok = is_file($dumpPath);
+    }
+    $outText = trim(implode(' ', $lines));
+    return $ok ? 'ok' : ('ÉCHEC' . ($outText !== '' ? ' — ' . $outText : ' (mysqldump introuvable ?)'));
+}
+
 $mysqldump = (stripos(PHP_OS, 'WIN') === 0)
     ? 'C:\\xampp\\mysql\\bin\\mysqldump.exe' : 'mysqldump';
 $dump = FCPATH . 'backups' . DIRECTORY_SEPARATOR . 'avant_rotation_admin_' . date('Ymd_His') . '.sql';
-@mkdir(FCPATH . 'backups', 0755, true);
-$proc = proc_open(
-    escapeshellarg($mysqldump) . ' -u ' . (getenv('DB_USERNAME') ?: 'root')
-    . ' db_archive --result-file=' . escapeshellarg($dump),
-    [0 => null, 1 => null, 2 => null], $pipes, FCPATH
-);
-if (is_resource($proc)) {
-    proc_close($proc);
-    echo 'Dump de secours : ' . basename($dump) . ' ('
-        . (is_file($dump) ? 'ok' : 'ÉCHEC — vérifie le chemin mysqldump') . ")\n";
-} else {
-    echo "AVERTISSEMENT : dump impossible — poursuite sans sauvegarde\n";
+$dumpStatus = _take_dump($mysqldump, getenv('DB_USERNAME') ?: 'root', getenv('DB_DATABASE') ?: 'db_archive', $dump);
+echo 'Dump de secours : ' . basename($dump) . ' (' . $dumpStatus . ")\n";
+if ($dumpStatus !== 'ok') {
+    echo "AVERTISSEMENT : dump impossible — poursuite SANS sauvegarde\n";
 }
 
 /* ------------------------------------------------------------------
