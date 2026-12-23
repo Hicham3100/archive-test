@@ -1,6 +1,6 @@
 <?php
 /**
- * Test fonctionnel de la corbeille (phase 2bis-bis) — exécution CLI.
+ * Test fonctionnel de la corbeille (phase 2bis-bis) — exécution CLI. v3
  *
  * Usage :
  *   C:\xampp\php\php.exe scripts\test_trash.php
@@ -12,8 +12,8 @@
  *                    = repli auto-incrémenté (log error), pas d'échec
  *
  * Le script s'auto-nettoie : aucune donnée de test ne reste en base.
- * Précaution : un dump de secours est pris dans backups/ AVANT de toucher
- * à la base. A lancer uniquement sur une base de DEV.
+ * Un dump de secours est pris dans backups/ AVANT de toucher à la base.
+ * A lancer uniquement sur une base de DEV.
  */
 
 error_reporting(E_ALL);
@@ -23,6 +23,11 @@ $_root = dirname(__DIR__);
 if (basename($_root) !== 'archive-test') {
     exit("ECHEC : lancer depuis la racine du projet archive-test.\n");
 }
+
+// Bannière de diagnostic : permet de déceler une copie obsolète du script
+// si la sortie montre un md5 / un nombre de lignes différents de l'original.
+echo '== test_trash.php v3 — PHP ' . PHP_VERSION
+   . ', ' . count(file(__FILE__)) . ' lignes, md5 ' . md5_file(__FILE__) . " ==\n";
 
 /* ------------------------------------------------------------------
  * 1. Charger .env (même parseur qu'index.php)
@@ -48,11 +53,24 @@ define('BASEPATH',   FCPATH . 'system' . DIRECTORY_SEPARATOR);
 define('APPPATH',    FCPATH . 'application' . DIRECTORY_SEPARATOR);
 define('VIEWPATH',   APPPATH . 'views' . DIRECTORY_SEPARATOR);
 
+// Garde : si une de ces définitions n'a pas passé (fichier tronqué ?),
+// on s'arrête avec un message explicite au lieu d'une erreur obscure.
+foreach (['FCPATH', 'BASEPATH', 'APPPATH', 'VIEWPATH', 'ENVIRONMENT'] as $_c) {
+    if (!defined($_c)) {
+        exit("ECHEC bootstrap : la constante {$_c} n'est pas définie après le bloc 2\n"
+           . "— le script exécuté est peut-être une version tronquée.\n");
+    }
+}
+unset($_c);
+
 /* ------------------------------------------------------------------
  * 3. Framework : fonctions globales CI + couche DB uniquement.
  *    (On ne charge PAS system/core/CodeIgniter.php : son exécution
  *     finale lance le routeur HTTP et exit — inadapté au CLI.)
  * ------------------------------------------------------------------ */
+if (!is_file(BASEPATH . 'core/Common.php')) {
+    exit('ECHEC : ' . BASEPATH . 'core/Common.php introuvable (chemin ' . $_root . ")\n");
+}
 require BASEPATH . 'core/Common.php';
 require BASEPATH . 'database/DB.php';
 
@@ -71,10 +89,15 @@ if (!is_object($db)) {
 }
 
 /* ------------------------------------------------------------------
- * 4. Modèle (son $this->db est injecté directement : en CLI il n'y a
- *    pas de singleton CI, et CI_Model::__get() y planterait)
+ * 4. Modèle (chemin ABSOLU via $_root : ne dépend d'aucune constante.
+ *    Son $this->db est injecté directement : en CLI il n'y a pas de
+ *    singleton CI, et CI_Model::__get() y planterait.)
  * ------------------------------------------------------------------ */
-require APPATH . 'models/Archive_model.php';
+$_modelFile = $_root . '/application/models/Archive_model.php';
+if (!is_file($_modelFile)) {
+    exit('ECHEC : modèle introuvable : ' . $_modelFile . "\n");
+}
+require $_modelFile;
 $model = new Archive_model();
 $model->db = $db;
 
@@ -111,13 +134,13 @@ $fail   = function (string $msg) {
  * ------------------------------------------------------------------ */
 echo "\n[Scénario A] insert -> corbeille -> restore\n";
 $ok = $db->insert('tb_documents', [
-    'numero_boite'     => 'TEST-TRASH-2026',
-    'emetteur'         => $marker,
-    'destinataire'     => 'TEST-AUCUN',
-    'nature_document'  => 'Interne',
-    'structure_dam'   => 'SRH',
-    'created_by'       => 'test_trash_script',
-    'created_at'       => date('Y-m-d H:i:s'),
+    'numero_boite'    => 'TEST-TRASH-2026',
+    'emetteur'        => $marker,
+    'destinataire'    => 'TEST-AUCUN',
+    'nature_document' => 'Interne',
+    'structure_dam'  => 'SRH',
+    'created_by'      => 'test_trash_script',
+    'created_at'      => date('Y-m-d H:i:s'),
 ]);
 if (!$ok) $fail('insert ligne de test : ' . _dberr($db));
 $idA = (int)$db->insert_id();
@@ -171,10 +194,10 @@ if (!$model->restore_from_trash($trashB->id)) {
 $restored   = $db->where('emetteur', $marker)->get('tb_documents')->row();
 $taker      = $db->where('id', $idA)->get('tb_documents')->row();
 $trashLeftB = $db->where('id', $trashB->id)->get('trash')->row();
-if (!$restored)                     $fail('la ligne TEST-TRASH n\'a pas été restaurée (repli)');
-if ((int)$restored->id === $idA)    $fail('le repli n\'a pas joué : même id que la ligne reprise');
+if (!$restored)                          $fail('la ligne TEST-TRASH n\'a pas été restaurée (repli)');
+if ((int)$restored->id === $idA)         $fail('le repli n\'a pas joué : même id que la ligne reprise');
 if (!$taker || (int)$taker->id !== $idA) $fail('la ligne TEST-COLLISION n\'est plus sur son id');
-if ($trashLeftB)                    $fail('l\'entrée trash (scénario B) n\'a pas été purgée');
+if ($trashLeftB)                         $fail('l\'entrée trash (scénario B) n\'a pas été purgée');
 echo "  OK : repli auto-incrémenté — TEST-TRASH revenue avec un NOUVEL id={$restored->id}";
 echo ", la ligne reprise garde id={$idA}, trash purgée\n";
 
