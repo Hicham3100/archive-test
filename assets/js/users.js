@@ -57,27 +57,35 @@
 
     // Prépare le modal pour l'édition d'un utilisateur existant
     window.editUser = function (username) {
-        $.getJSON(buildUrl('users/get_details/') + encodeURIComponent(username), function (u) {
-            if (!u || u.status === 'error') {
-                alert('Impossible de charger les donn\u00e9es de cet utilisateur.');
-                return;
-            }
-            $('userForm').action = buildUrl('users/edit');
-            $('original_username').value = u.username;
-            $('lname').value = u.lname || '';
-            $('fname').value = u.fname || '';
-            $('username').value = u.username || '';
-            $('grade').value = u.grade || 'Utilisateur';
-            $('status').value = u.status || 'enabled';
-            $('password').value = '';
-            $('gradeHelp').textContent = gradeDescriptions[u.grade] || '';
-            $('userModalLabel').textContent = 'Modifier : ' + u.username;
-            setStructures(u.structures);
-            const modalEl = $('userModal');
-            if (modalEl && window.bootstrap && window.bootstrap.Modal) {
-                new window.bootstrap.Modal(modalEl).show();
-            }
-        });
+        fetch(buildUrl('users/get_details/') + encodeURIComponent(username), { credentials: 'same-origin' })
+            .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function (u) {
+                if (!u || u.status === 'error') {
+                    alert('Impossible de charger les donn\u00e9es de cet utilisateur.');
+                    return;
+                }
+                $('userForm').action = buildUrl('users/edit');
+                $('original_username').value = u.username;
+                $('lname').value = u.lname || '';
+                $('fname').value = u.fname || '';
+                $('username').value = u.username || '';
+                $('grade').value = u.grade || 'Utilisateur';
+                $('status').value = u.status || 'enabled';
+                $('password').value = '';
+                $('gradeHelp').textContent = gradeDescriptions[u.grade] || '';
+                $('userModalLabel').textContent = 'Modifier : ' + u.username;
+                setStructures(u.structures);
+                const modalEl = $('userModal');
+                if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+                    new window.bootstrap.Modal(modalEl).show();
+                }
+            })
+            .catch(function () {
+                alert('Impossible de charger les donnees de cet utilisateur.');
+            });
     };
 
     // Cocher / Décocher toutes les structures

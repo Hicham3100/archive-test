@@ -233,6 +233,6 @@ $personnelConfig = [
 ];
 ?>
 
-<?= csp_script_tag('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js') ?>
+<?= csp_script_tag(base_url('assets/js/vendor/pdfjs/pdf.min.js'), '', ['integrity' => 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e']) ?>
 <?= csp_script_tag('', 'window.personnelConfig = ' . json_encode($personnelConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
 <?= csp_script_tag(base_url('assets/js/personnel_list_static.js')) ?>

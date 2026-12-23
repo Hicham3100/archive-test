@@ -405,13 +405,46 @@ class Archive_model extends CI_Model {
     public function restore_from_trash($trash_id) {
         $trash = $this->db->where('id', $trash_id)->get('trash')->row();
         if (!$trash) return false;
+
+        // Garde : la table cible doit exister (sinon INSERT invalide)
+        if (!$this->db->table_exists($trash->table_name)) {
+            return false;
+        }
+
         $data = json_decode($trash->data, true);
-        unset($data['id']);
+        // Garde : JSON corrompu -> on refuse, entree trash conservee
+        if (!is_array($data)) {
+            return false;
+        }
+
+        // Conserver l'id d'origine si libre ; repli auto-incrémenté en collision
+        $original_id = isset($data['id']) ? $data['id'] : null;
+        if ($original_id !== null) {
+            $collision = $this->db->where('id', $original_id)
+                ->get($trash->table_name)->row();
+            if ($collision) {
+                unset($data['id']);
+                log_message('error', 'restore_from_trash ' . $trash_id
+                    . ' : collision id=' . $original_id . ' sur table ' . $trash->table_name
+                    . ' - repli sur auto-increment');
+            }
+        }
+
+        // Insert + purge dans une transaction : si l'insert echoue,
+        // l'entree trash est conservee (rollback) - pas de perte definitive
+        $this->db->trans_start();
         $this->db->insert($trash->table_name, $data);
         $this->db->where('id', $trash_id)->delete('trash');
+        if (!$this->db->trans_complete()) {
+            $err = $this->db->error();
+            log_message('error', 'restore_from_trash ' . $trash_id
+                . ' : echec transaction sur ' . $trash->table_name
+                . ' (' . (isset($err['message']) ? $err['message'] : '') . ')
+                . ' - entree trash conservee');
+            return false;
+        }
         return true;
-    }
-    public function delete_permanently($trash_id) {
+    }    public function delete_permanently($trash_id) {
         return $this->db->where('id', $trash_id)->delete('trash');
     }
     public function clean_trash() {

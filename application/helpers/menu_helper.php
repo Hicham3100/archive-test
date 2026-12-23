@@ -20,8 +20,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 if (!function_exists('build_navigation_menus')) {
     function build_navigation_menus($role, $grade, $has_srh) {
 
-        $is_admin = ($role == 1);
-        $is_gestionnaire = !$is_admin && in_array($grade, ['Gestionnaire', 'Directeur']);
+        $is_admin = ((int)$role === 1);
+        $is_gestionnaire = ((int)$role === 2) && in_array($grade, ['Gestionnaire', 'Directeur'], true);
         // Utilisateur = ni admin ni gestionnaire
 
         // Charger config modules_actifs

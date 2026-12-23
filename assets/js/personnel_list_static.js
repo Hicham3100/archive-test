@@ -11,6 +11,8 @@
 
     const siteUrl = config.siteUrl || csrfConfig.siteUrl || '';
     const baseUrl = config.baseUrl || csrfConfig.baseUrl || '';
+    // URL du script courant : document.currentScript n'est fiable qu'au chargement (nul dans les handlers)
+    const selfSrc = document.currentScript ? document.currentScript.src : '';
 
     function buildUrl(endpoint) {
         return (siteUrl || baseUrl) + endpoint;
@@ -132,7 +134,10 @@
             return;
         }
         if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+                'vendor/pdfjs/pdf.worker.min.js',
+                selfSrc || location.href
+            ).href;
         }
         destroyPdf();
         container.innerHTML = '<div class="pv-page-label">Chargement du PDF…</div>';

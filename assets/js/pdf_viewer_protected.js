@@ -10,7 +10,7 @@
     const config = window.pdfViewerConfig || {};
 
     const pdfUrl = config.pdfUrl || '';
-    const workerSrc = config.workerSrc || 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const workerSrc = config.workerSrc || new URL('vendor/pdfjs/pdf.worker.min.js', document.currentScript ? document.currentScript.src : location.href).href;
 
     // Bloquer les actions courantes (clic droit, raccourcis clavier, glisser-déposer)
     function initProtection() {

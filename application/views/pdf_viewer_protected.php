@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Consultation sécurisée du document PDF</title>
-    <?= csp_link_tag('https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css') ?>
-    <?= csp_script_tag('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js') ?>
+    <?= csp_link_tag(base_url('assets/css/vendor/bootstrap.min.css')) ?>
+    <?= csp_script_tag(base_url('assets/js/vendor/pdfjs/pdf.min.js'), '', ['integrity' => 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e']) ?>
     <style>
         * {
             margin: 0;
@@ -152,7 +152,7 @@
 // Configuration pour le JS externalisé (nonce auto via csp_script_tag)
 $pdfViewerConfig = [
     'pdfUrl' => $pdf_url ?? '',
-    'workerSrc' => 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+    'workerSrc' => base_url('assets/js/vendor/pdfjs/pdf.worker.min.js'),
 ];
 ?>
 

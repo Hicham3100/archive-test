@@ -16,7 +16,7 @@
             $role = $this->session->userdata('role');
             $grade = $this->session->userdata('grade');
             // GRADES-01 : Admin + Gestionnaire (inclut alias legacy 'Directeur')
-            $is_admin_or_gest = ($role == 1 || in_array($grade, ['Gestionnaire', 'Directeur']));
+            $is_admin_or_gest = ((int)$role === 1) || ((int)$role === 2 && in_array($grade, ['Gestionnaire', 'Directeur'], true));
         ?>
         <?php if ($is_admin_or_gest): ?>
         <div class="col-md-2 col-6"><select id="searchStructure" class="form-select form-select-sm"><option value="">Structure</option></select></div>
@@ -95,8 +95,8 @@ $csrfConfig = [
 // jQuery chargé ici (avant archive_final.js) ; footer.php recharge la même version avec SRI
 // (jQuery UMD : re-exécution inoffensive, aucune double instance)
 ?>
-<?= csp_script_tag('https://code.jquery.com/jquery-3.7.1.min.js') ?>
+<?= csp_script_tag(base_url('assets/js/vendor/jquery.min.js'), '', ['integrity' => 'sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs']) ?>
 <?= csp_script_tag('', 'window.csrfConfig = { tokenName: "' . $csrfConfig['tokenName'] . '", hash: "' . $csrfConfig['hash'] . '", siteUrl: "' . $csrfConfig['siteUrl'] . '", baseUrl: "' . $csrfConfig['baseUrl'] . '" };') ?>
-<?= csp_script_tag('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js') ?>
+<?= csp_script_tag(base_url('assets/js/vendor/pdfjs/pdf.min.js'), '', ['integrity' => 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e']) ?>
 <?= csp_script_tag('', 'window.archiveFinalConfig = ' . json_encode($archiveFinalConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
 <?= csp_script_tag(base_url('assets/js/archive_final.js')) ?>

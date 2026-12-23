@@ -15,7 +15,7 @@ retro.html
 tb_authentification_backup_*.sql
 application/cache/*
 application/logs/*
-vendor/
+/vendor/
 !application/cache/index.html
 !application/logs/index.html
 

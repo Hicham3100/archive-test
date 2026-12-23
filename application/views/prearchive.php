@@ -16,7 +16,7 @@
             $role = $this->session->userdata('role');
             $grade = $this->session->userdata('grade');
             // GRADES-01 : Admin + Gestionnaire (inclut alias legacy 'Directeur')
-            $is_admin_or_gest = ($role == 1 || in_array($grade, ['Gestionnaire', 'Directeur']));
+            $is_admin_or_gest = ((int)$role === 1) || ((int)$role === 2 && in_array($grade, ['Gestionnaire', 'Directeur'], true));
         ?>
         <?php if ($is_admin_or_gest): ?>
         <div class="col-md-3 col-6"><select id="searchStructure" class="form-select form-select-sm"><option value="">Structure</option></select></div>
@@ -90,6 +90,6 @@ $prearchiveConfig = [
 ];
 ?>
 
-<?= csp_script_tag('https://code.jquery.com/jquery-3.7.1.min.js') ?>
+<?= csp_script_tag(base_url('assets/js/vendor/jquery.min.js'), '', ['integrity' => 'sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs']) ?>
 <?= csp_script_tag('', 'window.prearchiveConfig = ' . json_encode($prearchiveConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
 <?= csp_script_tag(base_url('assets/js/prearchive.js')) ?>

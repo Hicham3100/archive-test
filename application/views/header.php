@@ -5,16 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= isset($page_title) ? html_escape($page_title) . ' — Archives' : 'Service des Archives' ?></title>
 
-    <!-- Bootstrap CSS — SEC-07 : SRI ajouté -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    <!-- Bootstrap CSS (local) — SEC-07 : SRI local -->
+    <link href="<?= base_url('assets/css/vendor/bootstrap.min.css') ?>"
           rel="stylesheet"
-          integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
-          crossorigin="anonymous">
-    <!-- Bootstrap Icons — SEC-07 : version fixe (pas 'latest') + SRI -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN">
+    <!-- Bootstrap Icons (local) — SEC-07 : version fixe + SRI -->
+    <link href="<?= base_url('assets/css/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>"
           rel="stylesheet"
-          integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+"
-          crossorigin="anonymous">
+          integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+">
 
     <!-- CSS spécifique archive -->
     <link rel="stylesheet" href="<?= base_url('assets/css/archive.css') ?>">

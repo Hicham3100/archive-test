@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Connexion - Service des Archives</title>
 
-    <?= csp_link_tag('https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css') ?>
-    <?= csp_link_tag('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css') ?>
+    <?= csp_link_tag(base_url('assets/css/vendor/bootstrap.min.css')) ?>
+    <?= csp_link_tag(base_url('assets/css/vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>
 
     <!-- Surcouche Bootstrap 5 personnalisée -->
     <link rel="stylesheet" href="<?= base_url('assets/css/custom.css') ?>">
@@ -92,7 +92,7 @@
         </div>
     </div>
 
-    <?= csp_script_tag('https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js') ?>
+    <?= csp_script_tag(base_url('assets/js/vendor/bootstrap.bundle.min.js'), '', ['integrity' => 'sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL']) ?>
 <?= csp_script_tag(base_url('assets/js/login.js')) ?>
 </body>
 </html>

@@ -516,10 +516,17 @@ class Retro extends MY_Controller {
             }
 
             clearstatcache(true, $real_src);
-            if (!copy($real_src, $dest) || !is_file($dest) || filesize($dest) !== filesize($real_src)) {
-                $copy_failed = true;
-                break;
+            $ok = copy($real_src, $dest) && is_file($dest);
+            if ($ok && function_exists('hash_file')) {
+                $ok = hash_file('sha256', $real_src) === hash_file('sha256', $dest);
+                if (!$ok) {
+                    log_message('error', 'validate_box ' . $id . ' : integrite SHA-256 echouee pour ' . $rel_dest);
+                }
+            } elseif ($ok) {
+                // retombée si hash_file indisponible : on se rabat sur la taille
+                $ok = filesize($real_src) === filesize($dest);
             }
+            if (!$ok) { $copy_failed = true; break; }
 
             $copied_files[$key] = $dest;
             $copied_rel[$key]   = $rel_dest;
@@ -541,6 +548,12 @@ class Retro extends MY_Controller {
 
         $this->db->trans_start();
         foreach ($documents as $key => $doc) {
+            // Retombée défensive : jamais vers l'original de uploads/retro/ (purgeable)
+            $fichier_doc = isset($copied_rel[$key]) ? $copied_rel[$key] : '';
+            if ($fichier_doc === '' && !empty($doc->file_path)) {
+                log_message('error', 'validate_box ' . $id . " : document " . $doc->id . " sans copie (cas defensif) : fichier d'archive vide au lieu de pointer vers l'original");
+            }
+
             $archive_data = [
                 'numero_boite'      => $final_box_number,
                 'emetteur'          => $doc->sender,
@@ -553,7 +566,7 @@ class Retro extends MY_Controller {
                 'date_creation'     => $doc->doc_date ?: date('Y-m-d'),
                 'type_document'     => $doc->doc_type,
                 'description'       => $doc->title,
-                'fichier'           => isset($copied_rel[$key]) ? $copied_rel[$key] : $doc->file_path,
+                'fichier'           => $fichier_doc,
                 'created_by'        => $this->session->userdata('username'),
                 'created_at'        => date('Y-m-d H:i:s'),
             ];

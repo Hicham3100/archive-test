@@ -76,6 +76,6 @@ $dashboardConfig = [
 ];
 ?>
 
-<?= csp_script_tag('https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js') ?>
+<?= csp_script_tag(base_url('assets/js/vendor/chart.umd.min.js'), '', ['integrity' => 'sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g']) ?>
 <?= csp_script_tag('', 'window.dashboardConfig = ' . json_encode($dashboardConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';') ?>
 <?= csp_script_tag(base_url('assets/js/dashboard.js')) ?>

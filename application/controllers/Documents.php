@@ -437,9 +437,7 @@ class Documents extends MY_Controller {
         }
 
         // Non admin/gestionnaire : structure_dam de la ligne dans ses structures (UNIQUEMENT structure_dam)
-        $role  = $this->session->userdata('role');
-        $grade = $this->session->userdata('grade');
-        if ($role != 1 && !in_array($grade, ['Gestionnaire', 'Directeur'])) {
+        if (!$this->_is_admin() && !$this->_is_gestionnaire()) {
             $structures = $this->_get_current_user_structures();
             if (empty($row['structure_dam']) || !in_array($row['structure_dam'], $structures, true)) {
                 return false;
@@ -571,9 +569,7 @@ class Documents extends MY_Controller {
     // Restriction par structure : non admin/gestionnaire limité à ses structures.
 
     private function _restrict_archive_filters($q, $col) {
-        $role     = $this->session->userdata('role');
-        $grade    = $this->session->userdata('grade');
-        $is_ag    = ($role == 1 || $grade == 'Gestionnaire');
+        $is_ag      = $this->_is_admin() || $this->_is_gestionnaire();
         $structures = $is_ag ? [] : $this->_get_current_user_structures();
         $this->db->distinct()->select($col)
             ->where($col . ' IS NOT NULL')
@@ -584,7 +580,6 @@ class Documents extends MY_Controller {
             $this->db->group_start();
             foreach ($structures as $s) {
                 $this->db->or_where('structure_dam', $s);
-                $this->db->or_where('sous_nature', $s);
             }
             $this->db->group_end();
         }

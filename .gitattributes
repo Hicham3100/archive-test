@@ -1,0 +1,22 @@
+# Politique de fins de ligne (repo travaille en LF, checkout CRLF sur Windows)
+* text=auto
+*.php  text
+*.js   text
+*.css  text
+*.html text
+*.htm  text
+*.sql  text
+*.bat  text
+*.ps1  text
+*.md   text
+# Binaires : pas de conversion
+*.pdf  -text
+*.jpg  -text
+*.jpeg -text
+*.png  -text
+*.gif  -text
+*.ico  -text
+*.woff -text
+*.woff2 -text
+*.ttf  -text
+*.eot  -text

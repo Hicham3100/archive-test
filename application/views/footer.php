@@ -20,16 +20,14 @@
     </p>
 </footer>
 
-<!-- 1. jQuery 3.7.1 — SEC-07 : SRI + mise à jour vers version récente -->
-<?= csp_script_tag('https://code.jquery.com/jquery-3.7.1.min.js', '', [
-    'integrity' => 'sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=',
-    'crossorigin' => 'anonymous'
+<!-- 1. jQuery 3.7.1 (local) — SEC-07 : SRI local -->
+<?= csp_script_tag(base_url('assets/js/vendor/jquery.min.js'), '', [
+    'integrity' => 'sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs'
 ]) ?>
 
-<!-- 2. Bootstrap JS — SEC-07 : SRI ajouté -->
-<?= csp_script_tag('https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js', '', [
-    'integrity' => 'sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL',
-    'crossorigin' => 'anonymous'
+<!-- 2. Bootstrap JS (local) — SEC-07 : SRI local -->
+<?= csp_script_tag(base_url('assets/js/vendor/bootstrap.bundle.min.js'), '', [
+    'integrity' => 'sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL'
 ]) ?>
 
 <!-- 3. archive.js chargé SAUF si le contrôleur le désactive (POST-05) -->
