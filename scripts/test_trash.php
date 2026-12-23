@@ -1,6 +1,6 @@
 <?php
 /**
- * Test fonctionnel de la corbeille (phase 2bis-bis) — exécution CLI. v3
+ * Test fonctionnel de la corbeille (phase 2bis-bis) — exécution CLI. v4
  *
  * Usage :
  *   C:\xampp\php\php.exe scripts\test_trash.php
@@ -26,7 +26,7 @@ if (basename($_root) !== 'archive-test') {
 
 // Bannière de diagnostic : permet de déceler une copie obsolète du script
 // si la sortie montre un md5 / un nombre de lignes différents de l'original.
-echo '== test_trash.php v3 — PHP ' . PHP_VERSION
+echo '== test_trash.php v4 — PHP ' . PHP_VERSION
    . ', ' . count(file(__FILE__)) . ' lignes, md5 ' . md5_file(__FILE__) . " ==\n";
 
 /* ------------------------------------------------------------------
@@ -64,15 +64,18 @@ foreach (['FCPATH', 'BASEPATH', 'APPPATH', 'VIEWPATH', 'ENVIRONMENT'] as $_c) {
 unset($_c);
 
 /* ------------------------------------------------------------------
- * 3. Framework : fonctions globales CI + couche DB uniquement.
+ * 3. Framework : fonctions globales CI + classe parente + couche DB.
  *    (On ne charge PAS system/core/CodeIgniter.php : son exécution
- *     finale lance le routeur HTTP et exit — inadapté au CLI.)
+ *     finale lance le routeur HTTP et exit — inadapté au CLI.
+ *     CI_Model, lui, est la classe parente du modèle : elle DOIT
+ *     être chargée avant le require de Archive_model.php.)
  * ------------------------------------------------------------------ */
 if (!is_file(BASEPATH . 'core/Common.php')) {
     exit('ECHEC : ' . BASEPATH . 'core/Common.php introuvable (chemin ' . $_root . ")\n");
 }
 require BASEPATH . 'core/Common.php';
-require BASEPATH . 'database/DB.php';
+require BASEPATH . 'core/Model.php';      // définit CI_Model
+require BASEPATH . 'database/DB.php';     // définit la fonction DB() et CI_DB
 
 function _dberr($db) {
     $e = $db->error();
