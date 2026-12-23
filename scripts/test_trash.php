@@ -5,160 +5,196 @@
  * Usage :
  *   C:\xampp\php\php.exe scripts\test_trash.php
  *
- * Ce script :
- *   1. Crée une ligne de TEST dans tb_documents (marquée TEST-TRASH-PHASE2BIS)
- *   2. La déplace vers la corbeille via Archive_model::move_to_trash()
- *   3. Vérifie que l'entrée trash contient bien l'id d'origine dans data
- *   4. Restaure via Archive_model::restore_from_trash()
- *   5. Vérifie que la ligne est revenue avec le MÊME id (pas un nouvel auto-incrément)
- *   6. Nettoie : supprime la ligne de test et l'entrée trash résiduelle
+ * Scénarios testés :
+ *   A) Cas normal  : insert -> move_to_trash -> restore_from_trash
+ *                    = la ligne revient avec son ID d'origine
+ *   B) Collision   : id d'origine repris par une autre ligne avant le restore
+ *                    = repli auto-incrémenté (log error), pas d'échec
  *
- * Précaution : prend un dump de secours dans backups/ AVANT de toucher à la base.
- * En production, lancer uniquement sur une base de DEV.
+ * Le script s'auto-nettoie : aucune donnée de test ne reste en base.
+ * Précaution : un dump de secours est pris dans backups/ AVANT de toucher
+ * à la base. A lancer uniquement sur une base de DEV.
  */
 
-/* ------------------------------------------------------------------
- * 1. BOOTSTRAP CI3 (reprise du bloc chargeur .env de index.php)
- * ------------------------------------------------------------------ */
+error_reporting(E_ALL);
+ini_set('display_errors', '1');
 
-// Chemin racine du projet (ce script est dans scripts/)
 $_root = dirname(__DIR__);
+if (basename($_root) !== 'archive-test') {
+    exit("ECHEC : lancer depuis la racine du projet archive-test.\n");
+}
 
-// Chargeur .env (identique à index.php)
+/* ------------------------------------------------------------------
+ * 1. Charger .env (même parseur qu'index.php)
+ * ------------------------------------------------------------------ */
 $_env_file = $_root . '/.env';
 if (file_exists($_env_file)) {
-    $lines = file($_env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
-        if (strpos(trim($line), '#') === 0) continue;
-        if (strpos($line, '=') === false) continue;
-        list($key, $value) = explode('=', $line, 2);
-        $key = trim($key);
-        if (!empty($key)) {
-            putenv($key . '=' . trim($value));
-        }
+    foreach (file($_env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        if (strpos(trim($line), '#') === 0 || strpos($line, '=') === false) continue;
+        list($k, $v) = explode('=', $line, 2);
+        putenv(trim($k) . '=' . trim($v));
     }
 }
 
+/* ------------------------------------------------------------------
+ * 2. Constantes requises par la couche framework (pas le front-controller)
+ * ------------------------------------------------------------------ */
+define('FCPATH',     $_root . DIRECTORY_SEPARATOR);
+define('SELF',       basename(__FILE__));
+define('SYSDIR',     'system');
+define('CI_VERSION', '3.1.13');
 define('ENVIRONMENT', getenv('CI_ENV') ?: 'production');
-
-if (ENVIRONMENT === 'production') {
-    ini_set('display_errors', 1);
-    error_reporting(E_ALL);
-} else {
-    error_reporting(-1);
-    ini_set('display_errors', 1);
-}
-
-// Constantes de chemins
-define('FCPATH', $_root . DIRECTORY_SEPARATOR);
-define('SELF', 'test_trash');
-
-// Chemins système/application (mêmes valeurs que index.php)
-define('BASEPATH', FCPATH . 'system' . DIRECTORY_SEPARATOR);
-define('APPPATH', FCPATH . 'application' . DIRECTORY_SEPARATOR);
-define('VIEWPATH', APPPATH . 'views' . DIRECTORY_SEPARATOR);
-
-require_once BASEPATH . 'core' . 'CodeIgniter.php';
-
-$CI = &get_instance();
-$CI->load->model('Archive_model');
-
-echo "== TEST CORBEILLE (2bis-bis) ==\n";
+define('BASEPATH',   FCPATH . 'system' . DIRECTORY_SEPARATOR);
+define('APPPATH',    FCPATH . 'application' . DIRECTORY_SEPARATOR);
+define('VIEWPATH',   APPPATH . 'views' . DIRECTORY_SEPARATOR);
 
 /* ------------------------------------------------------------------
- * 2. DUMP DE SECOURS AVANT TOUTE MODIFICATION
+ * 3. Framework : fonctions globales CI + couche DB uniquement.
+ *    (On ne charge PAS system/core/CodeIgniter.php : son exécution
+ *     finale lance le routeur HTTP et exit — inadapté au CLI.)
  * ------------------------------------------------------------------ */
+require BASEPATH . 'core/Common.php';
+require BASEPATH . 'database/DB.php';
+
+function _dberr($db) {
+    $e = $db->error();
+    return is_array($e) ? (isset($e['message']) ? $e['message'] : '') : $e;
+}
+
+try {
+    $db = DB(); // groupe 'default' (config/database.php, credentials via .env)
+} catch (Exception $e) {
+    exit('ECHEC connexion base : ' . $e->getMessage() . "\n");
+}
+if (!is_object($db)) {
+    exit("ECHEC : DB() n'a pas renvoyé d'instance (credentials .env ?)\n");
+}
+
+/* ------------------------------------------------------------------
+ * 4. Modèle (son $this->db est injecté directement : en CLI il n'y a
+ *    pas de singleton CI, et CI_Model::__get() y planterait)
+ * ------------------------------------------------------------------ */
+require APPATH . 'models/Archive_model.php';
+$model = new Archive_model();
+$model->db = $db;
+
+echo "== CORBEILLE — test fonctionnel (2bis-bis) ==\n";
+
+/* ------------------------------------------------------------------
+ * 5. Dump de secours AVANT toute écriture
+ * ------------------------------------------------------------------ */
+$mysqldump = (stripos(PHP_OS, 'WIN') === 0)
+    ? 'C:\\xampp\\mysql\\bin\\mysqldump.exe' : 'mysqldump';
 $dump = FCPATH . 'backups' . DIRECTORY_SEPARATOR . 'avant_test_trash_cli_' . date('Ymd_His') . '.sql';
-if (!is_dir(FCPATH . 'backups')) {
-    mkdir(FCPATH . 'backups', 0755, true);
-}
-$dump_cmd = 'C:\\xampp\\mysql\\bin\\mysqldump.exe -u root db_archive --result-file=' . escapeshellarg($dump);
-$dump_out = shell_exec($dump_cmd . ' 2>&1');
-echo 'Dump de secours : ' . $dump . ' (' . (strlen($dump_out) > 0 ? trim($dump_out) : 'ok') . ")\n";
-
-/* ------------------------------------------------------------------
- * 3. INSERTION DE LA LIGNE DE TEST
- * ------------------------------------------------------------------ */
-$test_marker = 'TEST-TRASH-PHASE2BIS-' . time();
-$max_id = $CI->db->query('SELECT MAX(id) AS m FROM tb_documents')->row()->m;
-$expected_id = $max_id + 1; // attendu si pas de collision concurrente
-
-$CI->db->insert('tb_documents', [
-    'numero_boite'    => 'TEST-TRASH-2026',
-    'emetteur'        => $test_marker,
-    'structure_dam'   => 'SRH',
-    'created_by'      => 'test_trash_script',
-    'created_at'      => date('Y-m-d H:i:s'),
-]);
-$test_id = (int)$CI->db->insert_id();
-echo "Ligne de test créée : id={$test_id} (prévu {$expected_id})\n";
-
-/* ------------------------------------------------------------------
- * 4. PASSAGE EN CORBEILLE (move_to_trash)
- * ------------------------------------------------------------------ */
-$ok = $CI->Archive_model->move_to_trash('tb_documents', $test_id, 'test_trash_script');
-if (!$ok) {
-    echo "ECHEC : move_to_trash a retourné false\n";
-    exit(1);
-}
-$still_in_documents = $CI->db->where('id', $test_id)->get('tb_documents')->row();
-$trash_entry = $CI->db->where('record_id', $test_id)->where('table_name', 'tb_documents')
-    ->get('trash')->row();
-echo "Après move_to_trash : plus dans tb_documents=" . ($still_in_documents ? 'NON' : 'OUI')
-    . ", dans trash=" . ($trash_entry ? 'OUI' : 'NON') . "\n";
-
-if (!$trash_entry) {
-    echo "ECHEC : entrée trash absente\n";
-    exit(1);
-}
-$trash_data = json_decode($trash_entry->data, true);
-if (!isset($trash_data['id']) || (int)$trash_data['id'] !== $test_id) {
-    echo "ECHEC : trash.data.id ne contient pas l'id d'origine\n";
-    exit(1);
-}
-echo "trash.data.id = {$trash_data['id']} (id d'origine conservé dans le JSON)\n";
-
-/* ------------------------------------------------------------------
- * 5. RESTAURATION (restore_from_trash) — LE CAS QU'ON TESTE
- * ------------------------------------------------------------------ */
-$ok = $CI->Archive_model->restore_from_trash($trash_entry->id);
-if (!$ok) {
-    echo "ECHEC : restore_from_trash a retourné false\n";
-    exit(1);
-}
-$restored = $CI->db->where('id', $test_id)->get('tb_documents')->row();
-$restored_by_marker = $CI->db->where('emetteur', $test_marker)->get('tb_documents')->row();
-
-if ($restored) {
-    echo "OK : la ligne est revenue avec son ID d'origine (id={$test_id})\n";
-} elseif ($restored_by_marker && (int)$restored_by_marker->id !== $test_id) {
-    echo "ALERTE : la ligne est revenue mais avec un NOUVEL id ({$restored_by_marker->id}) "
-        . "=> collision, repli auto-incrémenté en jeu (log error attendu)\n";
+@mkdir(FCPATH . 'backups', 0755, true);
+$proc = proc_open(
+    escapeshellarg($mysqldump) . ' -u ' . (getenv('DB_USERNAME') ?: 'root')
+    . ' db_archive --result-file=' . escapeshellarg($dump),
+    [0 => null, 1 => null, 2 => null], $pipes, FCPATH
+);
+if (is_resource($proc)) {
+    proc_close($proc);
+    echo 'Dump de secours : ' . basename($dump) . ' ('
+        . (is_file($dump) ? 'ok' : 'ÉCHEC — vérifie le chemin mysqldump') . ")\n";
 } else {
-    echo "ECHEC : la ligne de test n'est pas revenue dans tb_documents\n";
-    exit(1);
+    echo "AVERTISSEMENT : dump impossible — poursuite sans sauvegarde\n";
 }
 
-/* ------------------------------------------------------------------
- * 6. VÉRIFICATION DE LA TRANSACTION (l'entrée trash a-t-elle été purgée ?)
- * ------------------------------------------------------------------ */
-$trash_left = $CI->db->where('id', $trash_entry->id)->get('trash')->row();
-echo "Entrée trash après restore : " . ($trash_left ? 'ENCORE PRÉSENTE (transaction en échec ?)' : 'purgée (ok)') . "\n";
+$marker = 'TEST-TRASH-PHASE2BIS-' . time();
+$fail   = function (string $msg) {
+    echo "ECHEC : $msg\n";
+    exit(1);
+};
 
 /* ------------------------------------------------------------------
- * 7. NETTOYAGE — aucune donnée de test ne doit rester
+ * 6. SCÉNARIO A — cas normal : id d'origine restauré
  * ------------------------------------------------------------------ */
-$CI->db->where('emetteur', $test_marker)->delete('tb_documents');
-$CI->db->where('table_name', 'tb_documents')
-    ->like('record_id', (string)$test_id)
+echo "\n[Scénario A] insert -> corbeille -> restore\n";
+$ok = $db->insert('tb_documents', [
+    'numero_boite'     => 'TEST-TRASH-2026',
+    'emetteur'         => $marker,
+    'destinataire'     => 'TEST-AUCUN',
+    'nature_document'  => 'Interne',
+    'structure_dam'   => 'SRH',
+    'created_by'       => 'test_trash_script',
+    'created_at'       => date('Y-m-d H:i:s'),
+]);
+if (!$ok) $fail('insert ligne de test : ' . _dberr($db));
+$idA = (int)$db->insert_id();
+echo "  Ligne de test créée : id={$idA}\n";
+
+if (!$model->move_to_trash('tb_documents', $idA, 'test_trash_script')) {
+    $fail('move_to_trash en échec');
+}
+$still  = $db->where('id', $idA)->get('tb_documents')->row();
+$trashA = $db->where('table_name', 'tb_documents')->where('record_id', $idA)->get('trash')->row();
+if ($still || !$trashA) $fail('move_to_trash : état incohérent (ligne encore présente ou trash vide)');
+$trashJson = json_decode($trashA->data, true);
+if (!isset($trashJson['id']) || (int)$trashJson['id'] !== $idA) {
+    $fail('trash.data ne contient pas l\'id d\'origine');
+}
+echo "  En corbeille : trash.id={$trashA->id}, data.id={$idA}\n";
+
+if (!$model->restore_from_trash($trashA->id)) {
+    $fail('restore_from_trash a retourné false (voir application/logs/CI pour la cause)');
+}
+$back      = $db->where('id', $idA)->get('tb_documents')->row();
+$trashLeft = $db->where('id', $trashA->id)->get('trash')->row();
+if (!$back)      $fail('la ligne n\'est pas revenue avec son id d\'origine');
+if ($trashLeft)  $fail('l\'entrée trash n\'a pas été purgée après le restore');
+echo "  OK : ligne revenue avec son id d'origine (id={$idA}), trash purgée\n";
+
+/* ------------------------------------------------------------------
+ * 7. SCÉNARIO B — collision : id repris avant le restore -> repli
+ * ------------------------------------------------------------------ */
+echo "\n[Scénario B] collision de l'id d'origine (repli auto-incrémenté)\n";
+if (!$model->move_to_trash('tb_documents', $idA, 'test_trash_script')) {
+    $fail('move_to_trash (scénario B) en échec');
+}
+$trashB = $db->where('table_name', 'tb_documents')->where('record_id', $idA)->get('trash')->row();
+if (!$trashB) $fail('scénario B : entrée trash absente');
+
+// L'id $idA est libéré dans tb_documents : on le « reprenons » par une
+// écriture indépendante (simulation d'un autre processus qui crée la ligne).
+$ok = $db->query(
+    "INSERT INTO tb_documents (id, numero_boite, emetteur, destinataire, nature_document,
+                               structure_dam, created_by, created_at)
+     VALUES (" . $idA . ", 'TEST-TRASH-2026', '" . $db->escape_str('TEST-COLLISION-' . $marker) . "',
+             'TEST-AUCUN', 'Interne', 'SRH', 'test_trash_script', '" . date('Y-m-d H:i:s') . "')"
+);
+if (!$ok) $fail('reprise explicite de l\'id ' . $idA . ' en échec : ' . _dberr($db));
+echo "  id={$idA} repris par une ligne TEST-COLLISION\n";
+
+if (!$model->restore_from_trash($trashB->id)) {
+    $fail('restore collisionné en échec (attendu : repli auto-incrémenté, pas d\'échec)');
+}
+$restored   = $db->where('emetteur', $marker)->get('tb_documents')->row();
+$taker      = $db->where('id', $idA)->get('tb_documents')->row();
+$trashLeftB = $db->where('id', $trashB->id)->get('trash')->row();
+if (!$restored)                     $fail('la ligne TEST-TRASH n\'a pas été restaurée (repli)');
+if ((int)$restored->id === $idA)    $fail('le repli n\'a pas joué : même id que la ligne reprise');
+if (!$taker || (int)$taker->id !== $idA) $fail('la ligne TEST-COLLISION n\'est plus sur son id');
+if ($trashLeftB)                    $fail('l\'entrée trash (scénario B) n\'a pas été purgée');
+echo "  OK : repli auto-incrémenté — TEST-TRASH revenue avec un NOUVEL id={$restored->id}";
+echo ", la ligne reprise garde id={$idA}, trash purgée\n";
+
+/* ------------------------------------------------------------------
+ * 8. Nettoyage — aucune donnée de test ne doit rester
+ * ------------------------------------------------------------------ */
+echo "\n[Nettoyage]\n";
+$db->where('emetteur', $marker)->delete('tb_documents');
+$db->where('emetteur', 'TEST-COLLISION-' . $marker)->delete('tb_documents');
+$db->where('table_name', 'tb_documents')
+    ->where('record_id', $idA)
+    ->where('data LIKE', '%' . $marker . '%')
     ->delete('trash');
-// au cas où la restore a réinséré avec un nouvel id :
-$CI->db->where('emetteur', $test_marker)->delete('tb_documents');
+$leftDocs  = $db->like('emetteur', $marker)->get('tb_documents')->num_rows();
+$leftTrash = $db->where('table_name', 'tb_documents')->where('record_id', $idA)->get('trash')->num_rows();
+echo "  tb_documents résiduelles : {$leftDocs} | entrées trash résiduelles : {$leftTrash}\n";
+if ($leftDocs > 0 || $leftTrash > 0) {
+    exit("ATTENTION : du résidu reste en base (marqueur {$marker}) — nettoyer à la main\n");
+}
 
-$left = $CI->db->where('emetteur', $test_marker)->get('tb_documents')->row();
-$trash_left = $CI->db->where('table_name', 'tb_documents')
-    ->like('record_id', (string)$test_id)->get('trash')->row();
-echo "Nettoyage : ligne de test résiduelle=" . ($left ? 'OUI (ÉCHEC)' : 'non')
-    . ", trash résiduelle=" . ($trash_left ? 'OUI (ÉCHEC)' : 'non') . "\n";
-
-echo "FIN — dump de secours : {$dump}\n";
+echo "\n== FIN — les 2 scénarios sont OK, la base est propre ==\n";
+echo "Dump de secours : {$dump}\n";
+exit(0);
