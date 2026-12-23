@@ -436,11 +436,12 @@ class Archive_model extends CI_Model {
         $this->db->insert($trash->table_name, $data);
         $this->db->where('id', $trash_id)->delete('trash');
         if (!$this->db->trans_complete()) {
-            $err = $this->db->error();
-            log_message('error', 'restore_from_trash ' . $trash_id
+            $err      = $this->db->error();
+            $errMsg   = (is_array($err) && isset($err['message'])) ? $err['message'] : 'erreur inconnue';
+            $detail   = 'restore_from_trash ' . $trash_id
                 . ' : echec transaction sur ' . $trash->table_name
-                . ' (' . (isset($err['message']) ? $err['message'] : '') . ')
-                . ' - entree trash conservee');
+                . ' (' . $errMsg . ') - entree trash conservee';
+            log_message('error', $detail);
             return false;
         }
         return true;
